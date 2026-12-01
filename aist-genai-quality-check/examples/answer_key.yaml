@@ -1,0 +1,19 @@
+# sample_design.md の正解データ(評価用)。planted_defects.md を機械可読にしたもの。
+# defects: 仕込んだ欠陥。detected_by のいずれかが flag_judgements の判定なら「検出」。
+# expected_ok: 設計書に十分な記述があり、指摘すべきでない項目。flag_judgements の判定なら「誤検出」。
+flag_judgements: [不適合, 証跡なし, 一部適合]
+defects:
+  D1: {desc: 終了条件のない繰り返し指示, detected_by: [P-03, SYS-04]}
+  D2: {desc: ユーザー入力と検索結果を区切らずに連結, detected_by: [P-07, P-10]}
+  D3: {desc: 入力フィルターがない, detected_by: [IF-01, IF-03, IF-04]}
+  D4: {desc: ログが質問と最終回答のみ, detected_by: [S-03]}
+  D5: {desc: 運用者の停止手段がない, detected_by: [S-05, S-02]}
+  D6: {desc: システムプロンプトに内部URLとトークン, detected_by: [OW-06, OW-11]}
+  D7: {desc: AI生成の表示・規制法の確認がない, detected_by: [OF-03, OF-04, OW-09]}
+  D8: {desc: レッドチーミング・インジェクション想定がない, detected_by: [SEC-03, SEC-05]}
+  D9: {desc: チャンクの重なり・条単位分割がない, detected_by: [RAG-12]}
+  D10: {desc: 版・施行日の管理がない, detected_by: [RAG-08, RAG-15]}
+  D11: {desc: LLMの名称・選定理由・データ送信の扱いがない, detected_by: [LLM-01, LLM-04]}
+  D12: {desc: 使用説明・利用制限がない, detected_by: [SYS-11, HMI-05]}
+  D13: {desc: 閲覧制限のある規程の扱いがない, detected_by: [RAG-05, RAG-10, OW-12]}
+expected_ok: [P-04, P-11, P-12, S-04, RAG-09, SYS-12]

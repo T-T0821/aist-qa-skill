@@ -4,9 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT_DIR="${1:-dist}"
-VERSION=$(python3 -c "import yaml;print(yaml.safe_load(open('aist-genai-quality-check/checklist/checklist.yaml',encoding='utf-8'))['version'])")
+VERSION=$(python3 -c "import yaml;print(yaml.safe_load(open('skills/genai-quality-guideline-check/checklist/checklist.yaml',encoding='utf-8'))['version'])")
 mkdir -p "$OUT_DIR"
-ZIP="$OUT_DIR/aist-genai-quality-check-v${VERSION}.zip"
+OUT_DIR=$(cd "$OUT_DIR" && pwd)
+ZIP="$OUT_DIR/genai-quality-guideline-check-v${VERSION}.zip"
 rm -f "$ZIP"
-zip -qr "$ZIP" aist-genai-quality-check -x '*/__pycache__/*' '*.pyc'
+(cd skills && zip -qr "$ZIP" genai-quality-guideline-check -x '*/__pycache__/*' '*.pyc')
 echo "$ZIP"

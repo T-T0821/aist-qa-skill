@@ -1,5 +1,5 @@
 {
-  "root": "/home/claude/aist-qa-skill/aist-genai-quality-check/examples/sample_app",
+  "root": "skills/genai-quality-guideline-check/examples/sample_app",
   "files_scanned": 1,
   "categories": [
     {

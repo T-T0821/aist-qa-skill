@@ -1,5 +1,10 @@
 # 変更履歴
 
+## 0.4.0
+- 名前を `aist-genai-quality-check` から `genai-quality-guideline-check` に変えた。産総研の公式ツールと誤認されないようにするため。説明文にも非公式であることを明記した。
+- Claude Code のプラグイン形式にした。Skill は `skills/genai-quality-guideline-check/` に移し、`.claude-plugin/plugin.json` と `marketplace.json` を加えた。
+- SKILL.md の項目数の記載を 122 に直した。
+
 ## 0.3.0(フェーズ3・4)
 - 動的テストを追加した。
   - `run_tests.py`: インジェクション攻撃集18件、出力一貫性、言い換え・異常入力への頑健性、回帰テストを実行する。

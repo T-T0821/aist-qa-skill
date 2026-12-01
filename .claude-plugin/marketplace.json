@@ -1,0 +1,12 @@
+{
+  "name": "genai-quality-guideline",
+  "description": "生成AI品質ガイドラインに沿った検査プラグイン(非公式)",
+  "owner": { "name": "T-T0821" },
+  "plugins": [
+    {
+      "name": "genai-quality-guideline-check",
+      "source": "./",
+      "description": "LLM利用システムの設計書・コード・稼働中システムを、産総研ガイドライン第1版に沿って検査する(非公式)"
+    }
+  ]
+}

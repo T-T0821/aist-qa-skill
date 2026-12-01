@@ -88,6 +88,7 @@ def render_md(data):
     out.append(f"- 基準: 産総研 生成AI品質マネジメントガイドライン第1版 (チェックリスト v{sysinfo.get('checklist_version','')})")
     out.append(f"- 対象資料: {', '.join(sysinfo.get('reviewed_documents', []))}")
     out.append("- 範囲: 6章の全管理策(6.1〜6.9、5章のデータ品質を含む)、7章、付録3、付録 表3・表4")
+    out.append("- 位置づけ: " + UNOFFICIAL_NOTE)
     out.append("- 注意: 文書による静的レビューの結果であり、システムの実際の振る舞いを保証するものではありません。最終判断は担当者が行ってください。\n")
 
     out.append("## サマリー\n")
@@ -154,6 +155,9 @@ def render_md(data):
     return "\n".join(out) + "\n"
 
 
+UNOFFICIAL_NOTE = "本レポートは、産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)を要約・再構成した非公式ツールで作成したものです。産総研が作成・推奨・承認したものではありません。"
+
+
 def render_xlsx(data, path):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -217,6 +221,8 @@ def render_xlsx(data, path):
     s.append([])
     s.append(["必須項目の不適合・証跡なし",
               '=COUNTIFS(検査表!C:C,"必須",検査表!F:F,"不適合")+COUNTIFS(検査表!C:C,"必須",検査表!F:F,"証跡なし")'])
+    s.append([])
+    s.append([UNOFFICIAL_NOTE])
     s.column_dimensions["A"].width = 28
     wb.save(path)
 

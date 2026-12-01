@@ -1,6 +1,6 @@
 # genai-quality-guideline-check
 
-> 産総研の公式ツールではありません。ガイドライン(CC BY 4.0)を要約・再構成した非公式の検査 Skill です。
+> **非公式ツールです。** 国立研究開発法人産業技術総合研究所(産総研)が作成・推奨・承認したものではありません。産総研「生成AI品質マネジメントガイドライン 第1版」(CC BY 4.0)を要約・再構成して作った検査 Skill です。この Skill の検査結果は、産総研による認定や適合証明にはなりません。
 
 産総研「[生成AI品質マネジメントガイドライン 第1版](https://qai.pj.aist.go.jp/downloads/generative-ai-quality-management-guideline-v1.pdf)」に沿って、LLM 利用システムのLLM 利用システムを検査する Claude Skill です。
 指摘にはガイドラインの節番号が付きます。結果は Markdown のレポートと Excel の検査表で出力します。

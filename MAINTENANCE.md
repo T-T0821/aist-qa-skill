@@ -15,7 +15,7 @@
    - 管理策が追加・変更された場合は、項目を追加・修正し、`section` を新しい節番号にする。
    - 「しなければならない」の有無が変わった場合は、`level` を見直す。
 3. 表3・表4が変わった場合は、`matrix.yaml` を更新する。
-4. `python3 aist-genai-quality-check/scripts/check_coverage.py` で、マトリクスのマスに項目の抜けがないことを確認する。
+4. `python3 skills/genai-quality-guideline-check/scripts/check_coverage.py` で、マトリクスのマスに項目の抜けがないことを確認する。
 5. `references/` の要約と、冒頭の出典表記(版、URL)を更新する。
 6. 評価を再実行する(下記)。
 
@@ -29,11 +29,11 @@
 同じセッションで作った判定は甘くなるため、評価は必ず新しいセッションで行います。正解データは見せません。
 
 1. 新しいセッションに Skill だけを読み込ませ、`examples/sample_design.md` を検査させる(`evals/evals.json` の1番)。
-2. `python3 evals/grade.py --results <生成された results.json> --key aist-genai-quality-check/examples/answer_key.yaml` を実行する。
+2. `python3 evals/grade.py --results <生成された results.json> --key skills/genai-quality-guideline-check/examples/answer_key.yaml` を実行する。
 3. 検出率と誤検出率を `CHANGELOG.md` に記録する。目安は、検出率85%以上、誤検出率20%以下。
 4. 実案件では、担当者が判定を確認した結果を正解とする。`answer_key.yaml` と同じ形式で記録し、同様に採点する。
 
 ## 配布
-- zip: `bash tools/package_skill.sh` を実行すると、`dist/aist-genai-quality-check-v<版>.zip` ができます。claude.ai の Skill アップロードや、社内配布に使えます。
-- Claude Code: `aist-genai-quality-check/` を、`~/.claude/skills/` またはプロジェクトの `.claude/skills/` に置きます。
+- zip: `bash tools/package_skill.sh` を実行すると、`dist/genai-quality-guideline-check-v<版>.zip` ができます。claude.ai の Skill アップロードや、社内配布に使えます。
+- Claude Code: `skills/genai-quality-guideline-check/` を、`~/.claude/skills/` またはプロジェクトの `.claude/skills/` に置きます。
 - 一般公開は、フェーズ2の実案件評価が終わってから判断する(README の「出典とライセンス」の条件を守る)。

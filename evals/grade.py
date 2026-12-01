@@ -2,7 +2,7 @@
 """Skill の検査結果(results.json)を正解データ(answer_key.yaml)と突き合わせ、検出率と誤検出率を出す。
 
 使い方:
-  python3 evals/grade.py --results path/to/results.json --key aist-genai-quality-check/examples/answer_key.yaml
+  python3 evals/grade.py --results path/to/results.json --key skills/genai-quality-guideline-check/examples/answer_key.yaml
 
 検査は、正解データを見せない新しいセッションで行うこと(盲検)。同じセッションで作った判定は甘くなる。
 """

@@ -1,4 +1,6 @@
-# aist-qa-skill
+# genai-quality-guideline-check
+
+> 産総研の公式ツールではありません。ガイドライン(CC BY 4.0)を要約・再構成した非公式の検査 Skill です。
 
 産総研「[生成AI品質マネジメントガイドライン 第1版](https://qai.pj.aist.go.jp/downloads/generative-ai-quality-management-guideline-v1.pdf)」に沿って、LLM 利用システムのLLM 利用システムを検査する Claude Skill です。
 指摘にはガイドラインの節番号が付きます。結果は Markdown のレポートと Excel の検査表で出力します。
@@ -35,7 +37,10 @@
 ## 構成
 
 ```
-aist-genai-quality-check/
+.claude-plugin/
+├── plugin.json              # プラグインの定義
+└── marketplace.json         # このリポジトリをマーケットプレイスとして使うための定義
+skills/genai-quality-guideline-check/
 ├── SKILL.md                 # 検査手順、判定ルール、出力の書き方
 ├── checklist/
 │   ├── checklist.yaml       # チェック項目の正本(節番号、品質副特性、必須/推奨、適用条件)
@@ -58,7 +63,10 @@ tools/package_skill.sh       # 配布用 zip の作成
 
 ## 使い方
 
-1. `aist-genai-quality-check/` を Claude の Skill としてインストールします。Claude Code では `~/.claude/skills/` に置くか、zip にして claude.ai にアップロードします。
+1. 次のいずれかの方法でインストールします。
+   - **Claude Code(プラグインとして)**: `claude plugin marketplace add T-T0821/aist-qa-skill` のあと `claude plugin install genai-quality-guideline-check@genai-quality-guideline`。Skill は `/genai-quality-guideline-check:genai-quality-guideline-check` で呼べます。
+   - **Claude Code(Skill として)**: `skills/genai-quality-guideline-check/` を `~/.claude/skills/` かプロジェクトの `.claude/skills/` に置きます。
+   - **claude.ai**: `bash tools/package_skill.sh` で作った zip を「設定 → 機能 → Skills」からアップロードします。
 2. 設計書やシステムプロンプトを渡して「生成AI品質ガイドラインで検査して」と依頼します。
 3. Skill は、次の順で検査を進めます。
 
@@ -115,3 +123,5 @@ python3 scripts/render_report.py --results results.json --md report.md --xlsx re
 - ライセンス: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 本リポジトリは、産総研が作成・推奨・承認したものではありません。
+
+上記の要約部分を除くコード(スクリプト等)は [MIT License](LICENSE) です。

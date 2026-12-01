@@ -10,10 +10,45 @@ import json
 import pathlib
 import sys
 
+import yaml
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from matrix_util import SKILL_DIR, item_cells, load_matrix  # noqa: E402
+
 JUDGEMENTS = ["不適合", "証跡なし", "一部適合", "テスト計画", "適合", "対象外"]
 PRIORITY = {"不適合": 0, "証跡なし": 1, "一部適合": 2, "テスト計画": 3, "適合": 4, "対象外": 5}
 LEVEL_ORDER = {"必須": 0, "推奨": 1}
 SEVERITY_ORDER = {"高": 0, "中": 1, "低": 2, "": 1}
+SYMBOL = {"不適合": "✕", "証跡なし": "?", "一部適合": "△", "テスト計画": "T", "適合": "○", "対象外": "-"}
+GROUPS = [("P", "プロンプト"), ("IF", "入力フィルター"), ("OF", "出力フィルター"), ("RAG", "RAG"),
+          ("LLM", "LLM選定"), ("FT", "追加学習データ"), ("SYS", "システム全体"), ("CMP", "コンポーネント全般"),
+          ("HMI", "HMI"), ("S", "セキュリティ(システム/外部連携/HMI)"), ("SEC", "7章 セキュリティ"),
+          ("OW", "付録3 OWASP"), ("MX", "表3から補った観点")]
+
+
+def matrix_view(data):
+    """マトリクスの各マスについて、当たる項目のうち最も悪い判定を返す。"""
+    m, cells = load_matrix()
+    chars = {c for c, _ in cells}
+    items = {i["id"]: i for i in yaml.safe_load(
+        (SKILL_DIR / "checklist" / "checklist.yaml").read_text(encoding="utf-8"))["items"]}
+    worst = {}
+    for r in data["results"]:
+        it = items.get(r["id"])
+        if not it:
+            continue
+        for cell in item_cells(it, chars):
+            if cell in cells:
+                cur = worst.get(cell)
+                if cur is None or PRIORITY[r["judgement"]] < PRIORITY[cur]:
+                    worst[cell] = r["judgement"]
+    rows = list(m["component_quality"]) + [f"{k}(データ)" for k in m["data_quality"]]
+    table = []
+    for table_name in ("component_quality", "data_quality"):
+        for char, comps in m[table_name].items():
+            label = char if table_name == "component_quality" else f"{char}(データ)"
+            table.append((label, [worst.get((char, c), "") if c in comps else None for c in m["components"]]))
+    return m["components"], table
 
 
 def validate(data):
@@ -52,7 +87,7 @@ def render_md(data):
     out.append(f"- 検査日: {sysinfo.get('review_date','')}")
     out.append(f"- 基準: 産総研 生成AI品質マネジメントガイドライン第1版 (チェックリスト v{sysinfo.get('checklist_version','')})")
     out.append(f"- 対象資料: {', '.join(sysinfo.get('reviewed_documents', []))}")
-    out.append("- 範囲: プロンプト(6.4)、入出力フィルター(6.7/6.8)、セキュリティ関連(6.1.4/6.6/6.9)、7章、付録3")
+    out.append("- 範囲: 6章の全管理策(6.1〜6.9、5章のデータ品質を含む)、7章、付録3、付録 表3・表4")
     out.append("- 注意: 文書による静的レビューの結果であり、システムの実際の振る舞いを保証するものではありません。最終判断は担当者が行ってください。\n")
 
     out.append("## サマリー\n")
@@ -67,13 +102,19 @@ def render_md(data):
     by_comp = collections.defaultdict(collections.Counter)
     for r in res:
         by_comp[r["id"].split("-")[0]][r["judgement"]] += 1
-    names = {"P": "プロンプト", "IF": "入力フィルター", "OF": "出力フィルター",
-             "S": "システム/外部連携/HMI", "SEC": "7章 セキュリティ", "OW": "付録3 OWASP"}
     out.append("| 区分 | " + " | ".join(JUDGEMENTS) + " |")
     out.append("| --- | " + " | ".join("---" for _ in JUDGEMENTS) + " |")
-    for k in ["P", "IF", "OF", "S", "SEC", "OW"]:
+    for k, name in GROUPS:
         if k in by_comp:
-            out.append(f"| {names[k]} | " + " | ".join(str(by_comp[k].get(j, 0)) for j in JUDGEMENTS) + " |")
+            out.append(f"| {name} | " + " | ".join(str(by_comp[k].get(j, 0)) for j in JUDGEMENTS) + " |")
+
+    comps, table = matrix_view(data)
+    out.append("\n## 検査マトリクス(付録 表3・表4)\n")
+    out.append("各マスは、そのマスに当たる項目のうち最も悪い判定です。✕ 不適合、? 証跡なし、△ 一部適合、T テスト計画、○ 適合、- 対象外、空欄は今回選択された項目なし、灰色(・)は表3・表4で印のないマスです。\n")
+    out.append("| 品質副特性 | " + " | ".join(comps) + " |")
+    out.append("| --- | " + " | ".join("---" for _ in comps) + " |")
+    for label, vals in table:
+        out.append(f"| {label} | " + " | ".join("・" if v is None else SYMBOL.get(v, "") for v in vals) + " |")
 
     out.append("\n## 優先して対応すべき項目\n")
     if not actions:
@@ -82,6 +123,20 @@ def render_md(data):
         sev = f"影響度{r['severity']}・" if r.get("severity") else ""
         out.append(f"{i}. **{r['id']}【{sev}{r['level']}・{r['judgement']}】({r['section']})** {r['finding']}")
         out.append(f"    - 改善案: {r['recommendation']}")
+
+    nf = [r for r in res if r["judgement"] == "証跡なし"]
+    if nf:
+        items = {i["id"]: i for i in yaml.safe_load(
+            (SKILL_DIR / "checklist" / "checklist.yaml").read_text(encoding="utf-8"))["items"]}
+        need = collections.defaultdict(list)
+        for r in nf:
+            for ev in items.get(r["id"], {}).get("evidence", []):
+                need[ev].append(r["id"])
+        out.append("\n## 追加で用意してほしい資料\n")
+        out.append(f"「証跡なし」の {len(nf)} 項目は、次の資料があれば判定できます。関係する項目の多い順です。\n")
+        out.append("| 資料 | 判定できる項目 |\n| --- | --- |")
+        for ev, ids in sorted(need.items(), key=lambda x: (-len(x[1]), x[0]))[:15]:
+            out.append(f"| {ev} | {len(ids)}件 ({', '.join(ids[:8])}{' ほか' if len(ids) > 8 else ''}) |")
 
     tp = [r for r in res if r["judgement"] == "テスト計画"]
     if tp:
@@ -133,6 +188,26 @@ def render_xlsx(data, path):
     dv2.add(f"M2:M{ws.max_row}")
     ws.freeze_panes = "B2"
     ws.auto_filter.ref = ws.dimensions
+
+    comps, table = matrix_view(data)
+    mx = wb.create_sheet("マトリクス")
+    mx.append(["品質副特性"] + comps)
+    mx.column_dimensions["A"].width = 22
+    for c in range(1, len(comps) + 2):
+        mx.cell(1, c).font = Font(bold=True)
+    gray = PatternFill("solid", fgColor="D9D9D9")
+    for label, vals in table:
+        mx.append([label] + ["" if v is None else SYMBOL.get(v, "") for v in vals])
+        row = mx.max_row
+        for i, v in enumerate(vals, start=2):
+            cell = mx.cell(row, i)
+            cell.alignment = Alignment(horizontal="center")
+            if v is None:
+                cell.fill = gray
+            elif v in fills:
+                cell.fill = PatternFill("solid", fgColor=fills[v])
+    mx.append([])
+    mx.append(["凡例: ✕不適合 ?証跡なし △一部適合 T テスト計画 ○適合 -対象外 / 灰色は表3・表4で対象外のマス"])
 
     s = wb.create_sheet("サマリー")
     s.append(["判定", "件数"])

@@ -6,8 +6,8 @@ description: 産総研「生成AI品質マネジメントガイドライン第1�
 # 生成AI品質検査(静的レビュー)
 
 自社で開発中の LLM 利用システムの資料を読み、ガイドラインの管理策に照らして判定する。
-第1弾の範囲は **プロンプト(6.4)・入力フィルター(6.7)・出力フィルター(6.8)・セキュリティ関連(6.1.4/6.6/6.9)・7章・付録3(OWASP)** である。
-それ以外の章(6.1〜6.3 の非セキュリティ項目、6.5 RAG、5章 データ品質)は未収録なので、レポートでその旨を明記する。
+範囲は **6章の全管理策(6.1〜6.9。5章のデータ品質は 6.3.7・6.4.3・6.5.3 に組み込み)・7章・付録3(OWASP)** の119項目である。
+付録の表3・表4(品質副特性 × コンポーネント)を検査マトリクスとして使い、全マスにいずれかの項目が当たるようにしてある。
 
 ## 原則
 
@@ -44,10 +44,15 @@ python3 <skill_dir>/scripts/select_items.py --profile profile.yaml --out results
 
 | 項目IDの接頭辞 | 読む参照ファイル |
 | --- | --- |
-| P- | `references/prompt.md` |
+| P-, MX-02 | `references/prompt.md` |
 | IF-, OF- | `references/filters.md` |
-| S- | `references/system_security.md` |
+| RAG- | `references/rag_data.md` |
+| LLM-, FT- | `references/llm_selection.md` |
+| SYS-, CMP-, MX-01, MX-03 | `references/system_overall.md` |
+| S-, HMI- | `references/system_security.md` |
 | SEC-, OW- | `references/security_ch7_owasp.md` |
+
+その観点がこのシステムに必要かどうかを判断するときは、`references/quality_characteristics.md`(4章の定義)を参照する。4章は、必要なものを選ぶ「カタログ」とされている。用途上不要な観点は「対象外」とし、その理由を所見に書く。
 
 判定値は次のいずれか。
 
@@ -83,6 +88,8 @@ python3 <skill_dir>/scripts/render_report.py --results results.json --md report.
 ```
 
 スクリプトが未判定や根拠欠落でエラーを出したら、該当項目を直して再実行する。
+レポートには、検査マトリクス(付録 表3・表4)のマスごとに最も悪い判定を示した表が付く。✕や?が集まっている列(コンポーネント)を、所見のまとめに使う。
+
 仕上がったら、ユーザーへの返答の冒頭に次の3点を書く。
 
 - 必須項目の不適合・証跡なしの件数
@@ -93,10 +100,14 @@ python3 <skill_dir>/scripts/render_report.py --results results.json --md report.
 
 `examples/` に、架空の社内規程QAボットの設計書と、それを検査した結果(results.json、report.md、report.xlsx)がある。判定の粒度と書きぶりの参考にする。
 
-## 収録外の範囲
+## 資料が多いとき
 
-次の範囲を聞かれたら、未収録と伝えたうえで、ガイドラインの該当章を示して一般的な観点だけを述べる。
+119項目を一度に判定すると、判定が粗くなりやすい。項目IDの接頭辞ごと(P、RAG、SYS など)に区切って判定し、区切りごとに results.json を保存する。
 
-- RAG のデータ品質(6.5・5章)
-- LLM の選定(6.3)
-- システム全体の信頼性・性能(6.1)
+## チェックリストを編集したとき
+
+`python3 <skill_dir>/scripts/check_coverage.py` を実行する。検査マトリクスのマスのうち、項目が1つもないマスがないかを確認できる。
+
+## 範囲外
+
+ガイドライン自体が、LLM エージェントのオーケストレーション品質を今後の課題としている(8.2)。そのため、エージェント固有の観点は参考扱いになる。動的なテストの実行は、このSkillでは行わない。テスト計画の提案までにとどめる。

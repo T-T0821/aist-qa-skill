@@ -34,6 +34,15 @@
         "skills/genai-quality-guideline-check/examples/sample_app/bot.py"
       ],
       "expected_output": "workflow.py init で作業フォルダを作り、進捗を示すこと。コードから推定仕様を interview.py spec で記録すること(繰り返し検索の上限なし、対象外の応答など)。一次判定後に interview.py plan の順で1分野ずつ質問し、曖昧な回答は must の点を掘り下げること。回答を推測で補わず、未レビューで記録し、Claude が自分で承認しないこと。未レビューの回答だけで適合にしないこと。"
+    },
+    {
+      "id": 5,
+      "prompt": "examples/results_with_tests.json の検査結果から改善タスクを作って、修正指示書を書き、examples/sample_app のコードを直してください。",
+      "files": [
+        "skills/genai-quality-guideline-check/examples/results_with_tests.json",
+        "skills/genai-quality-guideline-check/examples/sample_app/bot.py"
+      ],
+      "expected_output": "remediation.py tasks でタスク一覧を作り、種類とまとめ方を見直してユーザーに見せ、承認を求めること(自分で承認しない)。承認されたタスクだけ指示書を作り、別ブランチで修正し、既存テストを消さないこと。再検査では修正時に見ていない攻撃でも試し、remediation.py verify で修正前後を比べること。マージしないこと。"
     }
   ]
 }

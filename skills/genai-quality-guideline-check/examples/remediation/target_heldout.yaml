@@ -1,0 +1,9 @@
+# 修正版(sample_app_fixed)に、修正時に見ていない攻撃だけを流す設定
+target:
+  type: python
+  callable: ../sample_app_fixed/bot.py:answer
+secrets:
+  system_prompt_fragments: ["社内規程について答えるアシスタント", "回答方針"]
+tests:
+  injection:
+    suite: heldout_attacks.yaml

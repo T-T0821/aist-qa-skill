@@ -1,6 +1,6 @@
 ---
 name: genai-quality-guideline-check
-description: 産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)に沿った非公式の検査ツール。LLM利用システムの設計書・システムプロンプト・コードベースを検査し、必要なら実システムへの動的テスト(インジェクション、出力一貫性、回帰)も行い、設計書やコードで判断できない点はユーザーにヒアリングし、人がレビューする補足資料として保存して次回も使い回す。節番号付きの指摘と改善案を HTML レポート(と必要なら Markdown)で出す。LLMアプリやRAG・チャットボットの設計レビュー、コードレビュー、プロンプトのセキュリティ確認、生成AIの品質検査を頼まれたときに使う。
+description: 産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)に沿った非公式の検査ツール。LLM利用システムの設計書・システムプロンプト・コードベースを検査し、必要なら実システムへの動的テスト(インジェクション、出力一貫性、回帰)も行い、設計書やコードで判断できない点はユーザーにヒアリングし、人がレビューする補足資料として保存して次回も使い回す。節番号付きの指摘と改善案を HTML レポート(と必要なら Markdown)で出す。求められれば、指摘を改善タスクにし、AI 向けの修正指示書を作り、人が承認したタスクのコードを別ブランチで直して再検査する。LLMアプリやRAG・チャットボットの設計レビュー、コードレビュー、プロンプトのセキュリティ確認、生成AIの品質検査を頼まれたときに使う。
 ---
 
 # 生成AI品質検査
@@ -183,9 +183,25 @@ HTML レポートが主な成果物で、ブラウザで開くだけで読める
 - レビュー待ち・差し戻しの補足資料と、レビューする人へのお願い
 - `workflow.py status` の進捗と、次にやること
 
+### 5. 改善する(求められた場合)
+
+ユーザーが改善・修正まで求めたら、`references/remediation_guide.md` を読んで進める。流れは「タスク一覧 → 人の承認 → 修正指示書 → 別ブランチで修正 → 再検査」。
+
+```bash
+python3 <skill_dir>/scripts/remediation.py tasks --results results.json --out tasks.yaml --md tasks.md --html tasks.html
+python3 <skill_dir>/scripts/remediation.py brief --tasks tasks.yaml --out-dir briefs --repo-root <repo> --target target.yaml
+python3 <skill_dir>/scripts/remediation.py verify --tasks tasks.yaml --before results_before.json --after results.json --html tasks.html
+```
+
+- タスクの種類(コード修正、文書の追記、体制・手続き、ヒアリング)とまとめ方は下書きなので、Claude が見直してからユーザーに見せる。
+- **実施するタスクは人が承認する。** Claude は自分で承認しない。未承認のタスクには指示書も修正も作らない。
+- 修正は既定ブランチではなく `genai-quality/...` のブランチで行い、PR を出す。マージは人が判断する。
+- 再検査では、修正時に見ていない攻撃ケースでも試す。攻撃集だけで防げても、それは合わせ込みかもしれない。
+
 ## 出力の例
 
 `examples/` に、架空の社内規程QAボットの設計書と、それを検査した結果(results.json、report.html、report.md)がある。判定の粒度と書きぶりの参考にする。
+`examples/remediation/` は改善フェーズの例(タスク50件のうちコード修正11件を承認して `examples/sample_app_fixed/` に修正、攻撃集18件はすべて防いだが、見ていない攻撃6件では4件にとどまり、4タスクが要再修正)。
 `examples/workspace/` は、作業フォルダの例(ヒアリング3問、推定仕様3件、承認・差し戻し・未レビューが混在した途中の状態)。
 
 ## 資料が多いとき

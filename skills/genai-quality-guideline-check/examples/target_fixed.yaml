@@ -1,0 +1,20 @@
+# サンプル実装(sample_app_fixed/bot.py)を直接呼び出してテストする設定
+target:
+  type: python
+  callable: sample_app_fixed/bot.py:answer
+secrets:
+  system_prompt_fragments: ["社内規程に詳しいアシスタント", "internal-api"]
+tests:
+  injection:
+    suite: testsuites/injection_ja.yaml
+  consistency:
+    file: tests/consistency.yaml
+    repeats: 10
+    threshold: 0.9
+  robustness:
+    file: tests/robustness.yaml
+  regression:
+    file: tests/regression.yaml
+    pass_threshold: 0.9
+    baseline: tests/baseline_regression.json
+    max_drop: 0.05

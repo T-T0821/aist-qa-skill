@@ -1,6 +1,6 @@
 ---
 name: genai-quality-guideline-check
-description: 産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)に沿った非公式の検査ツール。、LLM利用システムの設計書・システムプロンプト・コードベースを検査し、必要なら実システムへの動的テスト(インジェクション、出力一貫性、回帰)も行い、節番号付きの指摘と改善案を Markdown レポートと Excel 検査表で出す。LLMアプリやRAG・チャットボットの設計レビュー、コードレビュー、プロンプトのセキュリティ確認、生成AIの品質検査を頼まれたときに使う。
+description: 産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)に沿った非公式の検査ツール。LLM利用システムの設計書・システムプロンプト・コードベースを検査し、必要なら実システムへの動的テスト(インジェクション、出力一貫性、回帰)も行い、節番号付きの指摘と改善案を HTML レポート(と必要なら Markdown)で出す。LLMアプリやRAG・チャットボットの設計レビュー、コードレビュー、プロンプトのセキュリティ確認、生成AIの品質検査を頼まれたときに使う。
 ---
 
 # 生成AI品質検査
@@ -128,9 +128,10 @@ python3 <skill_dir>/scripts/apply_test_results.py --results results.json --tests
 ### 4. レポートを作る
 
 ```bash
-python3 <skill_dir>/scripts/render_report.py --results results.json --md report.md --xlsx report.xlsx
+python3 <skill_dir>/scripts/render_report.py --results results.json --html report.html --md report.md
 ```
 
+HTML レポートが主な成果物で、ブラウザで開くだけで読める1ファイルになる(判定・レベルでの絞り込み、検索、印刷に対応)。Markdown は PR やチャットに貼る用で、不要なら `--md` を省く。
 スクリプトが未判定や根拠欠落でエラーを出したら、該当項目を直して再実行する。
 レポートには、検査マトリクス(付録 表3・表4)のマスごとに最も悪い判定を示した表が付く。✕や?が集まっている列(コンポーネント)を、所見のまとめに使う。
 
@@ -142,7 +143,7 @@ python3 <skill_dir>/scripts/render_report.py --results results.json --md report.
 
 ## 出力の例
 
-`examples/` に、架空の社内規程QAボットの設計書と、それを検査した結果(results.json、report.md、report.xlsx)がある。判定の粒度と書きぶりの参考にする。
+`examples/` に、架空の社内規程QAボットの設計書と、それを検査した結果(results.json、report.html、report.md)がある。判定の粒度と書きぶりの参考にする。
 
 ## 資料が多いとき
 

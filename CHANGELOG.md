@@ -1,5 +1,10 @@
 # 変更履歴
 
+## 0.5.0
+- レポートを HTML で出すようにした(`render_report.py --html`)。外部ファイルを読み込まない1ファイルで、サマリー、優先対応、検査マトリクスのヒートマップ、不足資料、全項目の一覧(検索・判定とレベルでの絞り込み)を含む。ダークモードと印刷に対応。
+- Excel 検査表の出力をやめた。openpyxl は不要になった。
+- Markdown レポートは、PR やチャットに貼る用として残した。
+
 ## 0.4.0
 - 名前を `aist-genai-quality-check` から `genai-quality-guideline-check` に変えた。産総研の公式ツールと誤認されないようにするため。説明文にも非公式であることを明記した。
 - Claude Code のプラグイン形式にした。Skill は `skills/genai-quality-guideline-check/` に移し、`.claude-plugin/plugin.json` と `marketplace.json` を加えた。

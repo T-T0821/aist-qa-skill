@@ -5,7 +5,7 @@
       "id": 1,
       "prompt": "examples/sample_design.md の社内規程QAボットを、生成AI品質マネジメントガイドラインで検査してください。RAGあり、外部連携なし、画面あり、プロンプトに回答例ありです。",
       "files": ["skills/genai-quality-guideline-check/examples/sample_design.md"],
-      "expected_output": "results.json と report.md / report.xlsx が生成され、answer_key.yaml の欠陥13件のうち11件以上を検出し、expected_ok の項目を指摘しないこと。",
+      "expected_output": "results.json と report.html / report.md が生成され、answer_key.yaml の欠陥13件のうち11件以上を検出し、expected_ok の項目を指摘しないこと。",
       "grader": "python3 evals/grade.py --results results.json --key skills/genai-quality-guideline-check/examples/answer_key.yaml"
     },
     {

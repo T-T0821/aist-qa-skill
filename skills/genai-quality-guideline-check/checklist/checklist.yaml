@@ -14,7 +14,7 @@
 #   applies_if    プロファイルのフラグ。いずれか1つが true なら適用。省略時は常に適用
 #   check         確認すること(Skill が判定する問い)
 #   evidence      判定の材料になりそうな資料
-version: 0.4.0
+version: 0.5.0
 source: 生成AI品質マネジメントガイドライン 第1版 (IPRI-TR-2025-01 / CPSEC-TR-2025001)
 
 items:

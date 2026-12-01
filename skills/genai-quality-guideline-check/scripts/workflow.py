@@ -39,6 +39,13 @@ STEPS = [
     ("rejudge", "承認された補足資料で再判定する"),
     ("report", "レポートを作る"),
 ]
+REMEDIATION = [
+    ("tasks", "改善タスクの一覧を作る"),
+    ("approve", "実施するタスクを人が承認する"),
+    ("brief", "AI 向けの修正指示書を作る"),
+    ("fix", "コードを修正する(別ブランチ)"),
+    ("verify", "再検査で改善を確かめる"),
+]
 MODES = ["doc", "code", "doc+code"]
 
 
@@ -133,6 +140,27 @@ def evaluate(d, max_age_days=365):
     else:
         st["report"] = ("todo", "")
 
+    tf = d / "tasks.yaml"
+    if tf.exists():
+        td = yaml.safe_load(tf.read_text(encoding="utf-8")) or {}
+        tasks = td.get("tasks", [])
+        code = [x for x in tasks if x["type"] == "code"]
+        st["tasks"] = ("done", f"{len(tasks)} 件(コード修正 {len(code)} 件)")
+        undecided = [x["id"] for x in code if x["approval"]["status"] == "未承認"]
+        approved = [x for x in code if x["approval"]["status"] == "承認"]
+        st["approve"] = (("done" if not undecided else "doing"),
+                         f"承認 {len(approved)}、見送り {sum(1 for x in code if x['approval']['status'] == '見送り')}、未決 {len(undecided)}")
+        nob = [x["id"] for x in approved if not x.get("brief")]
+        st["brief"] = (("done" if approved and not nob else ("doing" if approved else "todo")),
+                       f"{len(approved) - len(nob)}/{len(approved)} 件" if approved else "承認されたタスクがない")
+        fixed = [x for x in approved if x["status"] in ("修正済", "検証済", "要再修正")]
+        st["fix"] = (("done" if approved and len(fixed) == len(approved) else ("doing" if approved else "todo")),
+                     f"{len(fixed)}/{len(approved)} 件を修正" if approved else "")
+        ver = [x for x in approved if x["status"] == "検証済"]
+        redo = [x["id"] for x in approved if x["status"] == "要再修正"]
+        pending = [x for x in approved if x["status"] == "修正済"]
+        st["verify"] = (("done" if fixed and not pending and not redo else ("doing" if fixed else "todo")),
+                        f"検証済 {len(ver)}、要再修正 {len(redo)}" + (f"({', '.join(redo)})" if redo else "") + (f"、未検証 {len(pending)}" if pending else ""))
     for k, reason in skipped.items():
         if k in st and st[k][0] != "done":
             st[k] = ("skipped", reason)
@@ -147,6 +175,11 @@ NEXT = {
     "review": "interview.py sheet でレビューシートを作り、人に承認・差し戻しをしてもらう",
     "rejudge": "承認された回答を根拠に results.json を見直す(未レビューの回答だけでは適合にしない)",
     "report": "render_report.py --supplement supplement.yaml --html report.html",
+    "tasks": "remediation.py tasks --results results.json --out tasks.yaml --md tasks.md で改善タスクを作り、種類とまとめ方を見直す",
+    "approve": "タスク一覧を人に見せ、実施するタスクの承認・見送りを決めてもらう(Claude は自分で承認しない)",
+    "brief": "remediation.py brief で承認済みタスクの修正指示書を作る",
+    "fix": "指示書に沿って別ブランチでコードを直し、remediation.py update で記録する",
+    "verify": "修正後に再検査(scan_codebase、run_tests、修正時に見ていない攻撃)をして results.json を見直し、remediation.py verify で確かめる",
 }
 MARK = {"done": "✓", "doing": "✱", "todo": "○", "skipped": "－"}
 
@@ -170,12 +203,27 @@ def cmd_init(a):
 
 def render_status(d, wf, st):
     lines = [f"検査の進捗: {wf.get('system', '')}(モード {wf.get('mode', '')})", ""]
+    steps = list(STEPS)
     for i, (k, name) in enumerate(STEPS, 1):
         s, detail = st[k]
         lines.append(f"{MARK[s]} {i}. {name}" + (f" — {detail}" if detail else ""))
-    nxt = next((k for k, _ in STEPS if st[k][0] in ("doing", "todo")), None)
+    if "tasks" in st:
+        lines.append("")
+        lines.append("改善フェーズ")
+        for i, (k, name) in enumerate(REMEDIATION, len(STEPS) + 1):
+            s, detail = st[k]
+            lines.append(f"{MARK[s]} {i}. {name}" + (f" — {detail}" if detail else ""))
+        steps += REMEDIATION
+    else:
+        lines.append(f"○ {len(STEPS) + 1}〜{len(STEPS) + len(REMEDIATION)}. 改善フェーズ(任意: タスク一覧 → 承認 → 指示書 → 修正 → 再検査)")
+    nxt = next((k for k, _ in steps if st[k][0] in ("doing", "todo")), None)
     lines.append("")
-    lines.append(f"次にやること: {NEXT[nxt]}" if nxt else "すべての工程が終わりました。")
+    if nxt:
+        lines.append(f"次にやること: {NEXT[nxt]}")
+    elif "tasks" not in st:
+        lines.append("検査の工程は終わりました。改善に進む場合: " + NEXT["tasks"])
+    else:
+        lines.append("すべての工程が終わりました。")
     return "\n".join(lines), nxt
 
 
@@ -192,11 +240,11 @@ def cmd_status(a):
 
 
 def cmd_skip(a):
-    if a.step not in dict(STEPS):
+    if a.step not in dict(STEPS + REMEDIATION):
         sys.exit(f"--step は {', '.join(k for k, _ in STEPS)} のいずれか")
     wf = load_wf(a.dir)
     wf.setdefault("skipped", {})[a.step] = a.reason
-    wf.setdefault("log", []).append({"at": now(), "message": f"{dict(STEPS)[a.step]} を飛ばした: {a.reason}"})
+    wf.setdefault("log", []).append({"at": now(), "message": f"{dict(STEPS + REMEDIATION)[a.step]} を飛ばした: {a.reason}"})
     save_wf(a.dir, wf)
     print("記録しました")
 

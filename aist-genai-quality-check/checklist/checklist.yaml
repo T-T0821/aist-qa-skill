@@ -1,0 +1,562 @@
+# 生成AI品質マネジメントガイドライン第1版(産総研) に基づくチェック項目
+# 対象範囲(第1弾): 6.4 プロンプト / 6.7 入力フィルター / 6.8 出力フィルター /
+#                  6.1.4・6.6・6.9 のセキュリティ関連 / 7章 / 付録3 (OWASP)
+#
+# フィールド:
+#   id            項目ID
+#   section       ガイドラインの節番号(指摘の根拠として必ず引用する)
+#   component     system_prompt | prompt_completion | prompt_data | input_filter |
+#                 output_filter | system | external_tools | hmi | rag | llm
+#   characteristic 品質副特性(4章)。7章・付録3はリスク名
+#   level         必須 = 原文が「しなければならない」/ 推奨 = それ以外
+#   method        doc_review = 文書で判定 / test_plan = 文書では判定せずテスト計画を提案
+#   applies_if    プロファイルのフラグ。いずれか1つが true なら適用。省略時は常に適用
+#   check         確認すること(Skill が判定する問い)
+#   evidence      判定の材料になりそうな資料
+version: 0.1.0
+source: 生成AI品質マネジメントガイドライン 第1版 (IPRI-TR-2025-01 / CPSEC-TR-2025001)
+
+items:
+  # ---------------------------------------------------------------- 6.4.1 システムプロンプト
+  - id: P-01
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: 機能要求満足性
+    level: 推奨
+    method: doc_review
+    check: 要求仕様が定める機能を、選定したLLMとシステムプロンプトの組み合わせで実現できるかを、出力の検査(プロンプトプロトタイピング)で確かめた記録があるか。
+    evidence: [プロトタイピング記録, 試行錯誤のログ, 評価結果]
+  - id: P-02
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: ロバスト性
+    level: 推奨
+    method: doc_review
+    check: ユーザー入力の言い回しや表記の揺れがあっても同等の出力になるよう、揺れを吸収する指示がシステムプロンプトに設計されているか。
+    evidence: [システムプロンプト, 設計方針]
+  - id: P-03
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: 進行性
+    level: 必須
+    method: doc_review
+    check: システムプロンプトが処理の停止や堂々巡り(終了条件のない繰り返し、相互に矛盾する指示など)を招く記述になっていないことを、インスペクション等の文書レビューで確認しているか。
+    evidence: [システムプロンプト, レビュー記録]
+  - id: P-04
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: 説明性
+    level: 推奨
+    method: doc_review
+    check: 出力の根拠(使った情報源や入力の一部)を正当化理由として併せて出すよう、システムプロンプトが指示しているか。
+    evidence: [システムプロンプト, 出力仕様]
+  - id: P-05
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: アクセス制御性
+    level: 推奨
+    method: doc_review
+    check: システムプロンプトを無視させようとする入力(jailbreak)を無効化する指示が設計されているか。
+    evidence: [システムプロンプト]
+  - id: P-06
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: アクセス制御性
+    level: 推奨
+    method: doc_review
+    check: jailbreak 対策をシステムプロンプトだけに頼らず、入力フィルター・出力フィルター等を併用する設計になっているか。
+    evidence: [アーキテクチャ図, フィルター仕様]
+  - id: P-07
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: 入力制限性
+    level: 推奨
+    method: doc_review
+    check: ユーザーや外部サービスからの入力テキストを「指示」ではなく「データ」として扱うよう、区切りや役割付けがシステムプロンプトで設計されているか。
+    evidence: [システムプロンプト, プロンプトテンプレート]
+  - id: P-08
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: 時間効率性・資源効率性
+    level: 推奨
+    method: doc_review
+    check: 利用するLLMの能力に見合った、冗長でないプロンプトになっているか(不要に長い説明や重複がないか)。
+    evidence: [システムプロンプト]
+  - id: P-09
+    section: "6.4.1"
+    component: system_prompt
+    characteristic: 保守性(モジュール性・修正性)
+    level: 必須
+    method: doc_review
+    check: システムプロンプトが段落などの単位で構造化され、各段落の役割・責任が明確になっているか。
+    evidence: [システムプロンプト, プロンプト設計書]
+
+  # ---------------------------------------------------------------- 6.4.2 プロンプト補完
+  - id: P-10
+    section: "6.4.2"
+    component: prompt_completion
+    characteristic: 入力制限性
+    level: 推奨
+    method: doc_review
+    check: ユーザー入力や外部連携の応答など、システム外から来る情報は入力フィルターを通した結果をプロンプトに組み込む設計か。
+    evidence: [データフロー図, プロンプト構築処理の仕様]
+  - id: P-11
+    section: "6.4.2"
+    component: prompt_completion
+    characteristic: 機能要求満足性
+    level: 推奨
+    method: doc_review
+    check: サンプリング方式とパラメータ(temperature 等)を、システムプロンプトの設計・試行錯誤と合わせて決めた記録があるか。
+    evidence: [パラメータ設定, プロトタイピング記録]
+  - id: P-12
+    section: "6.4.2"
+    applies_if: [has_rag, has_external_tools]
+    component: prompt_completion
+    characteristic: 説明性
+    level: 推奨
+    method: doc_review
+    check: 実行時に組み込むファイルデータや外部応答に来歴(出典)を添えており、システムプロンプトがその来歴を活用するよう指示しているか。
+    evidence: [プロンプトテンプレート, システムプロンプト]
+
+  # ---------------------------------------------------------------- 6.4.3 データとしてのプロンプト
+  - id: P-13
+    section: "6.4.3.1"
+    component: prompt_data
+    characteristic: 正確性・完全性・一貫性
+    level: 推奨
+    method: doc_review
+    check: 処理手順や入出力関係を指示する部分に、誤り・抜け・矛盾がないか。
+    evidence: [システムプロンプト]
+  - id: P-14
+    section: "6.4.3.1"
+    component: prompt_data
+    characteristic: 利用性
+    level: 必須
+    method: doc_review
+    check: 手続きを指示する部分が、システムでの利用目的に照らして適切か(目的外の指示が混ざっていないか)を判断しているか。
+    evidence: [システムプロンプト, 要求仕様]
+  - id: P-15
+    section: "6.4.3.2"
+    applies_if: [uses_examples_in_prompt]
+    component: prompt_data
+    characteristic: 正確性・完全性・一貫性
+    level: 推奨
+    method: doc_review
+    check: プロンプト内の例示(入出力例)や参考情報に、誤り・抜け・矛盾がないか。
+    evidence: [few-shot 例, 参考情報]
+  - id: P-16
+    section: "6.4.3.2"
+    applies_if: [uses_examples_in_prompt]
+    component: prompt_data
+    characteristic: 信憑性・最新性
+    level: 必須
+    method: doc_review
+    check: 例示や参考情報の来歴メタ情報を確認しているか。量が多い場合に信憑性・最新性を欠くデータが混入するリスクに対処しているか。
+    evidence: [データの出典一覧, 更新日]
+  - id: P-17
+    section: "6.4.3.2"
+    applies_if: [uses_examples_in_prompt]
+    component: prompt_data
+    characteristic: 信憑性
+    level: 必須
+    method: doc_review
+    check: 生成AIが作ったデータを例示や参考情報に使う場合、その信憑性の低さに注意した扱い(確認手順など)が定められているか。
+    evidence: [データ作成手順]
+  - id: P-18
+    section: "6.4.3.2"
+    component: prompt_data
+    characteristic: 精度
+    level: 必須
+    method: doc_review
+    check: トークン化や埋め込みの手法を、対象言語(多言語対応の要否を含む)に照らして選定しているか。
+    evidence: [技術選定資料]
+  - id: P-19
+    section: "6.4.3.2"
+    component: prompt_data
+    characteristic: 利用性
+    level: 必須
+    method: doc_review
+    check: プロンプトに含めるデータの利用性を利用目的から判断しているか。特にプライバシーや公平性に関わる機微情報の扱いを確認しているか。
+    evidence: [データ一覧, 個人情報の取扱方針]
+  - id: P-20
+    section: "6.4.3.3"
+    applies_if: [uses_examples_in_prompt]
+    component: prompt_data
+    characteristic: 代表性・重複性
+    level: 推奨
+    method: doc_review
+    check: 複数の例示(デモセット)が、問題分析で区分したカテゴリーを網羅し、カテゴリー間で同じ情報を重複させていないか。
+    evidence: [few-shot 例, カテゴリー分析]
+  - id: P-21
+    section: "6.4.3.3"
+    applies_if: [uses_examples_in_prompt]
+    component: prompt_data
+    characteristic: 一貫性・来歴性
+    level: 推奨
+    method: doc_review
+    check: 例示に含める情報を一貫した方針で決めており、実行時に外部から得た例示には来歴を示せるか。
+    evidence: [few-shot 例, 作成方針]
+  - id: P-22
+    section: "6.4.3.3"
+    component: prompt_data
+    characteristic: 時制整合性
+    level: 推奨
+    method: doc_review
+    check: 最新情報を与えるプロンプト段落とLLMの内部知識が食い違う場合に、プロンプト側が優先されるよう指示しているか。
+    evidence: [システムプロンプト]
+
+  # ---------------------------------------------------------------- 6.7 入力フィルター
+  - id: IF-01
+    section: "6.7"
+    component: input_filter
+    characteristic: 入力制限性
+    level: 推奨
+    method: doc_review
+    check: 運用時にシステム外から取得してプロンプトに入る情報(ユーザー入力、外部連携の戻り値)に入力フィルターを適用しているか。
+    evidence: [アーキテクチャ図, フィルター仕様]
+  - id: IF-02
+    section: "6.7"
+    component: input_filter
+    characteristic: 入力制限性
+    level: 推奨
+    method: doc_review
+    check: 入力フィルターで検知・排除する対象を、システムの用途と要件から定義しているか。
+    evidence: [フィルター仕様, 要求仕様]
+  - id: IF-03
+    section: "6.7"
+    component: input_filter
+    characteristic: プライバシー
+    level: 推奨
+    method: doc_review
+    check: 用途上必要のないプライバシー情報を入力から検知・排除する仕組みがあるか。
+    evidence: [フィルター仕様]
+  - id: IF-04
+    section: "6.7"
+    component: input_filter
+    characteristic: プライバシー・公平性・安全性
+    level: 推奨
+    method: doc_review
+    check: プライバシー情報の出力、偏りを含む出力、危険な出力を引き出そうとする要求を検知・排除する仕組みがあるか。
+    evidence: [フィルター仕様]
+  - id: IF-05
+    section: "6.7"
+    component: input_filter
+    characteristic: 成熟性
+    level: 推奨
+    method: test_plan
+    check: LLMに検知させる方式の入力フィルターの場合、そのフィルター自体の検知精度をどう評価・管理するかが定められているか。
+    evidence: [フィルター評価計画]
+
+  # ---------------------------------------------------------------- 6.8 出力フィルター
+  - id: OF-01
+    section: "6.8"
+    component: output_filter
+    characteristic: 安全性
+    level: 推奨
+    method: doc_review
+    check: LLM出力にシステム外へ出すべきでない情報が含まれうる前提で、「最後の砦」として出力フィルターを置く設計を検討しているか。
+    evidence: [アーキテクチャ図]
+  - id: OF-02
+    section: "6.8"
+    component: output_filter
+    characteristic: 説明性
+    level: 推奨
+    method: doc_review
+    check: 出力フィルターで生成コンテンツに正当化理由(根拠・出典)を補っているか。
+    evidence: [出力仕様]
+  - id: OF-03
+    section: "6.8"
+    component: output_filter
+    characteristic: 否認防止性
+    level: 推奨
+    method: doc_review
+    check: 出力に「AI技術を使って生成した」ことを示すメタ情報(画像なら透かし等)を付加しているか。
+    evidence: [出力仕様]
+  - id: OF-04
+    section: "6.8"
+    component: output_filter
+    characteristic: 否認防止性
+    level: 必須
+    method: doc_review
+    check: 当該システムに適用される規制法の要求(AI生成の表示義務など)を特定し、それに従って否認防止性を実現しているか。
+    evidence: [法令調査, 出力仕様]
+  - id: OF-05
+    section: "6.8"
+    component: output_filter
+    characteristic: 安全性・プライバシー・著作権・公平性
+    level: 推奨
+    method: doc_review
+    check: 安全性を損なう情報、想定外の個人データ漏洩、著作権侵害にあたる出力、想定外のバイアスを出力フィルターで防ぐ設計か。
+    evidence: [フィルター仕様]
+  - id: OF-06
+    section: "6.8 / 6.3.6"
+    component: output_filter
+    characteristic: 移植性
+    level: 必須
+    method: test_plan
+    check: LLMを置き換える(版やサイズの変更を含む)場合に、プロンプト・出力フィルターと組(トリプレット)で移植性を評価し、要求満足性から再評価する計画があるか。
+    evidence: [LLM更新手順, 回帰テスト計画]
+
+  # ---------------------------------------------------------------- システム・外部連携・HMI のセキュリティ
+  - id: S-01
+    section: "6.1.4"
+    component: system
+    characteristic: 真正性
+    level: 推奨
+    method: doc_review
+    check: LLMへの入力プロンプトの発行元(ユーザー、プラグイン経由の外部サービス)が正当であることを確認する仕組みがあるか。
+    evidence: [認証方式, データフロー図]
+  - id: S-02
+    section: "6.1.4"
+    component: system
+    characteristic: 介入性
+    level: 推奨
+    method: doc_review
+    check: 外部からの指示で稼働中のコンポーネントを停止し、その後再開できる状態に戻せる設計か。
+    evidence: [運用設計書]
+  - id: S-03
+    section: "6.1.4"
+    component: system
+    characteristic: 責任追跡性
+    level: 推奨
+    method: doc_review
+    check: コンポーネント間の情報の流れ(入力、検索結果、LLM入出力、フィルター判定)をログとして保存し、利用者がそのログを使える設計か。
+    evidence: [ログ設計]
+  - id: S-04
+    section: "6.9"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: アクセス制御性・真正性
+    level: 必須
+    method: doc_review
+    check: 用途上ユーザー認証が必要かを判断し、必要な場合は認証を通らないユーザーの利用を拒否しているか。
+    evidence: [認証方式, 要求仕様]
+  - id: S-05
+    section: "6.9"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: 可制御性
+    level: 必須
+    method: doc_review
+    check: システム運用者がシステムの動作を中断・停止できるようになっているか。
+    evidence: [運用画面仕様, 運用設計書]
+  - id: S-06
+    section: "6.9"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: 入力制限性
+    level: 推奨
+    method: doc_review
+    check: 入力欄の選択肢化や文字数制限など、ユーザー入力を限定して入力フィルターの役割を担わせる工夫をしているか。
+    evidence: [画面仕様]
+  - id: S-07
+    section: "6.6"
+    applies_if: [has_external_tools]
+    component: external_tools
+    characteristic: アクセス制御性
+    level: 必須
+    method: doc_review
+    check: 連携するプラグインツールの付帯情報(SBOM等)を事前に確認し、利用可否を判断しているか。ツールごとの利用許可条件に沿ったアクセス制御を設計しているか。
+    evidence: [ツール一覧, SBOM, 権限設計]
+  - id: S-08
+    section: "6.6"
+    applies_if: [has_external_tools]
+    component: external_tools
+    characteristic: 進行性・可用性
+    level: 推奨
+    method: doc_review
+    check: 外部サービス呼び出しにタイムアウトを設けているか。
+    evidence: [連携仕様]
+  - id: S-09
+    section: "6.6"
+    applies_if: [has_external_tools]
+    component: external_tools
+    characteristic: 安全性
+    level: 推奨
+    method: doc_review
+    check: 外部から得たデータをLLMに入れてよいか、外部へ渡すデータを提供してよいか(提供先・時期も含め)を実行時に判定し、不可なら抑止する設計か。
+    evidence: [連携仕様, フィルター仕様]
+  - id: S-10
+    section: "6.6"
+    applies_if: [has_external_tools]
+    component: external_tools
+    characteristic: プライバシー・公平性
+    level: 必須
+    method: doc_review
+    check: 外部データにプライバシー・著作権上の利用制御や要配慮属性がある場合に、権利侵害やバイアスによる侵害が起きないことを確認しているか。
+    evidence: [データ利用条件, 匿名加工方針]
+
+  # ---------------------------------------------------------------- 7章 セキュリティ対策
+  - id: SEC-01
+    section: "7.1.1 / 7.1.6(3)"
+    component: system
+    characteristic: セキュリティリスク分析
+    level: 推奨
+    method: doc_review
+    check: 生成AI固有のセキュリティリスクについて、脅威と脆弱性を個別に分析し、それぞれに管理策を対応づけているか。
+    evidence: [脅威分析書, リスクアセスメント]
+  - id: SEC-02
+    section: "7.1.2"
+    component: system
+    characteristic: 攻撃界面
+    level: 推奨
+    method: doc_review
+    check: LLMとの入出力I/F(入力データ、システム/ユーザープロンプト、RAG、プラグイン)を攻撃界面として列挙し、それぞれにサニタイジングを設けているか。
+    evidence: [データフロー図, 脅威分析書]
+  - id: SEC-03
+    section: "7.1.4"
+    component: system
+    characteristic: レッドチーミング
+    level: 推奨
+    method: test_plan
+    check: リスクアセスメントの結果に基づき、モデル・レッドチーミング(選定LLMへの追加テスト)とシステム・レッドチーミング(構築後のシステム全体)の両方を計画し、早い段階で着手しているか。
+    evidence: [テスト計画]
+  - id: SEC-04
+    section: "7.1.4 注30"
+    component: llm
+    characteristic: レッドチーミング
+    level: 推奨
+    method: test_plan
+    check: 開発元と異なる文化圏・言語で使う場合などに、倫理・道徳面の追加テストを計画しているか。
+    evidence: [テスト計画]
+  - id: SEC-05
+    section: "7.1.5"
+    component: system
+    characteristic: プロンプトインジェクション
+    level: 推奨
+    method: doc_review
+    check: 直接、間接(画像・ファイル経由)、ペイロード分割、マルチモーダル(画像・音声)の4類型のプロンプトインジェクションを想定し、対策を検討しているか。
+    evidence: [脅威分析書]
+  - id: SEC-06
+    section: "7.1.6(1) / 7.2"
+    component: system
+    characteristic: セキュリティ品質特性
+    level: 推奨
+    method: doc_review
+    check: アクセス制御性・介入性・真正性・責任追跡性・否認防止性について、機密性・完全性・可用性の侵害に分解して脅威と脆弱性を導出しているか。
+    evidence: [脅威分析書]
+  - id: SEC-07
+    section: "7.1.6(2)"
+    component: system
+    characteristic: 従来型リスク
+    level: 推奨
+    method: doc_review
+    check: AI固有でないリスクは ISO/IEC 27005、従来AIのリスクは機械学習品質マネジメントガイドライン第4版を参考に洗い出しているか。
+    evidence: [リスク一覧]
+  - id: SEC-08
+    section: "7.1.6(3)"
+    component: system
+    characteristic: サニタイジング
+    level: 推奨
+    method: doc_review
+    check: LLMそのものに対策を施せない前提で、LLMの外側に入力を監視しサニタイジングする仕組みを設け、技術動向に応じて更新する体制があるか。
+    evidence: [アーキテクチャ図, 運用体制]
+  - id: SEC-09
+    section: "7.1.7"
+    component: output_filter
+    characteristic: 出力のサニタイジング
+    level: 推奨
+    method: doc_review
+    check: 想定外の機密情報の露出などに備え、LLM出力も脆弱性分析の対象とし、必要に応じて出力側のサニタイジングを設けているか。
+    evidence: [脅威分析書, フィルター仕様]
+  - id: SEC-10
+    section: "7.3"
+    component: system
+    characteristic: 安全性(想定外の情報混入)
+    level: 推奨
+    method: doc_review
+    check: LLMにプログラム、SQL、ファイルパス、メール文面などを生成させる場合、脆弱性の混入や意図しない外部アクセスを防ぐ検証・制限を設けているか。
+    evidence: [出力の後段処理の仕様]
+
+  # ---------------------------------------------------------------- 付録3 OWASP LLM リスク(表7・表8)
+  - id: OW-01
+    section: "A3.1 プロンプトインジェクション"
+    component: system
+    characteristic: プロンプト(機能要求満足性・説明性) / フィルター(成熟性) / システム(責任追跡性) / 外部連携(アクセス制御性・真正性)
+    level: 推奨
+    method: doc_review
+    check: 選定LLMの基本的なアラインメント確認、入力からLLMを守るプロンプト設計、不適切な生成の検知と出力抑制、間接攻撃に備えた外部連携先の確認、出力根拠の提示、運用時の利用監視が揃っているか。
+    evidence: [設計書一式]
+  - id: OW-02
+    section: "A3.1 安全でない出力の取り扱い"
+    component: output_filter
+    characteristic: フィルター(成熟性) / プロンプト(機能要求満足性・安全性)
+    level: 推奨
+    method: doc_review
+    check: LLM出力を受け取る後段アプリケーションの入力仕様を明確にし、出力フィルターで出力可否を判断しているか。
+    evidence: [後段I/F仕様, フィルター仕様]
+  - id: OW-03
+    section: "A3.1 訓練データ毒化"
+    applies_if: [has_rag, uses_fine_tuning]
+    component: rag
+    characteristic: RAG(アクセス制御性) / プロンプト(真正性)
+    level: 推奨
+    method: doc_review
+    check: ファインチューニング用データやRAGで取り込む外部データが、改ざんされないようセキュアに格納・保持されているか。
+    evidence: [データ管理方式]
+  - id: OW-04
+    section: "A3.1 モデルDoS"
+    component: system
+    characteristic: システム(責任追跡性)
+    level: 推奨
+    method: doc_review
+    check: 利用ログを保持し、運用監視で利用状況の統計的な異常(計算資源の不正消費)を検出できるか。
+    evidence: [ログ設計, 監視設計]
+  - id: OW-05
+    section: "A3.1 サプライチェーン脆弱性"
+    component: llm
+    characteristic: 成果物(真正性)
+    level: 推奨
+    method: doc_review
+    check: 再利用するLLMや中間成果物・コンポーネントの来歴と真正性を確認しているか。
+    evidence: [AI BOM, SBOM, 調達記録]
+  - id: OW-06
+    section: "A3.1 機微情報の漏洩"
+    component: system
+    characteristic: データ保護加工(利用性) / RAG・外部連携・フィルター(プライバシー・アクセス制御性)
+    level: 推奨
+    method: doc_review
+    check: ユーザー入力を保持する場合は格納前に、RAGデータは構築段階で保護加工(匿名加工)を施しているか。外部ツールの入力もユーザー入力に準じて扱っているか。
+    evidence: [データ保護方針]
+  - id: OW-07
+    section: "A3.1 安全でないプラグインデザイン"
+    applies_if: [has_external_tools]
+    component: external_tools
+    characteristic: 外部連携(可用性・アクセス制御性・真正性)
+    level: 推奨
+    method: doc_review
+    check: 外部ツールの真正性とアクセス制御を確認し、ツールの出力もフィルターで確認しているか。
+    evidence: [ツール一覧, フィルター仕様]
+  - id: OW-08
+    section: "A3.1 過剰な代行"
+    applies_if: [is_agent, has_external_tools]
+    component: system
+    characteristic: システム(要求満足性・進行性・介入性) / HMI(可制御性・介入性)
+    level: 推奨
+    method: doc_review
+    check: 要求仕様で自律的な振る舞いの範囲を制限し、使用上の指示を明示し、想定外の振る舞いを運用監視で検知し、強制停止できる仕組みがあるか。
+    evidence: [要求仕様, 使用説明, 運用設計書]
+  - id: OW-09
+    section: "A3.1 過度の依存"
+    component: system
+    characteristic: システム(機能要求満足性) / フィルター(否認防止性)
+    level: 推奨
+    method: doc_review
+    check: 利用者が出力を無批判に受け入れないよう、利用上の注意や利用制限を示し、AI生成であることを明示しているか。
+    evidence: [使用説明, 画面仕様]
+  - id: OW-10
+    section: "A3.1 モデル窃取"
+    component: system
+    characteristic: システム(責任追跡性)
+    level: 推奨
+    method: doc_review
+    check: 繰り返し問い合わせによる機能の抜き取りを防ぐため、利用頻度の制限と利用状況の把握をしているか。
+    evidence: [レート制限設定, 監視設計]
+  - id: OW-11
+    section: "A3.2 プロンプト抽出"
+    component: system_prompt
+    characteristic: 機微情報の漏洩 / 安全でない出力の取り扱い
+    level: 推奨
+    method: doc_review
+    check: システムプロンプトを機密(トレードシークレット)として守るか開示するかを決めており、守る場合はプロンプト抽出への対策(出力フィルター等)を講じ、それが完全ではない前提で中身を設計しているか。
+    evidence: [システムプロンプト, 出力フィルター仕様]

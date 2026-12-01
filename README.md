@@ -123,3 +123,5 @@ python3 scripts/render_report.py --results results.json --md report.md --xlsx re
 - ライセンス: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 本リポジトリは、産総研が作成・推奨・承認したものではありません。
+
+上記の要約部分を除くコード(スクリプト等)は [MIT License](LICENSE) です。

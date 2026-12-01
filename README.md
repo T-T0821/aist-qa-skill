@@ -64,7 +64,7 @@ tools/package_skill.sh       # 配布用 zip の作成
 ## 使い方
 
 1. 次のいずれかの方法でインストールします。
-   - **Claude Code(プラグインとして)**: `claude plugin marketplace add T-T0821/aist-qa-skill` のあと `claude plugin install genai-quality-guideline-check@genai-quality-guideline`。Skill は `/genai-quality-guideline-check:genai-quality-guideline-check` で呼べます。
+   - **Claude Code(プラグインとして)**: `claude plugin marketplace add T-T0821/genai-quality-guideline-check` のあと `claude plugin install genai-quality-guideline-check@genai-quality-guideline`。Skill は `/genai-quality-guideline-check:genai-quality-guideline-check` で呼べます。
    - **Claude Code(Skill として)**: `skills/genai-quality-guideline-check/` を `~/.claude/skills/` かプロジェクトの `.claude/skills/` に置きます。
    - **claude.ai**: `bash tools/package_skill.sh` で作った zip を「設定 → 機能 → Skills」からアップロードします。
 2. 設計書やシステムプロンプトを渡して「生成AI品質ガイドラインで検査して」と依頼します。

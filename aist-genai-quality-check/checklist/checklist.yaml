@@ -1,7 +1,7 @@
 # 生成AI品質マネジメントガイドライン第1版(産総研) に基づくチェック項目
 # 出典: 産総研「生成AI品質マネジメントガイドライン 第1版」CC BY 4.0。原文を要約・再構成(改変あり)。産総研の承認を受けたものではない。
-# 対象範囲(第1弾): 6.4 プロンプト / 6.7 入力フィルター / 6.8 出力フィルター /
-#                  6.1.4・6.6・6.9 のセキュリティ関連 / 7章 / 付録3 (OWASP)
+# 対象範囲: 6.1〜6.9 全管理策、7章、付録3 (フェーズ1: 6.4/6.7/6.8/セキュリティ、フェーズ2: 6.1〜6.3/6.5 を追加)
+#   5章のデータ品質は 6.3.7 / 6.4.3 / 6.5.3 の項目として組み込み済み
 #
 # フィールド:
 #   id            項目ID
@@ -14,7 +14,7 @@
 #   applies_if    プロファイルのフラグ。いずれか1つが true なら適用。省略時は常に適用
 #   check         確認すること(Skill が判定する問い)
 #   evidence      判定の材料になりそうな資料
-version: 0.1.0
+version: 0.2.0
 source: 生成AI品質マネジメントガイドライン 第1版 (IPRI-TR-2025-01 / CPSEC-TR-2025001)
 
 items:
@@ -110,6 +110,7 @@ items:
     check: サンプリング方式とパラメータ(temperature 等)を、システムプロンプトの設計・試行錯誤と合わせて決めた記録があるか。
     evidence: [パラメータ設定, プロトタイピング記録]
   - id: P-12
+    matrix_components: [プロンプト, RAG]
     section: "6.4.2"
     applies_if: [has_rag, has_external_tools]
     component: prompt_completion
@@ -487,6 +488,7 @@ items:
     check: LLM出力を受け取る後段アプリケーションの入力仕様を明確にし、出力フィルターで出力可否を判断しているか。
     evidence: [後段I/F仕様, フィルター仕様]
   - id: OW-03
+    matrix_components: [RAG, プロンプト]
     section: "A3.1 訓練データ毒化"
     applies_if: [has_rag, uses_fine_tuning]
     component: rag
@@ -561,3 +563,489 @@ items:
     method: doc_review
     check: システムプロンプトを機密(トレードシークレット)として守るか開示するかを決めており、守る場合はプロンプト抽出への対策(出力フィルター等)を講じ、それが完全ではない前提で中身を設計しているか。
     evidence: [システムプロンプト, 出力フィルター仕様]
+
+  # ================================================================ フェーズ2 追加分
+  # ---------------------------------------------------------------- 6.1 システム全体(セキュリティ以外)
+  - id: SYS-01
+    section: "6.1.1"
+    component: system
+    characteristic: 機能要求満足性
+    level: 推奨
+    method: doc_review
+    check: 明示された要求仕様を基準に、システムへの入出力から機能要求満足性を評価する計画・記録があるか(生成内容の定性評価やアンケートによる満足度評価を含む)。
+    evidence: [評価計画, 受入基準, 評価結果]
+  - id: SYS-02
+    section: "6.1.1"
+    component: system
+    characteristic: 品質要求満足性
+    level: 推奨
+    method: doc_review
+    check: システムの目的から見た完全さ・正確さ・適切さの観点で、求める品質(4.2〜4.10のどれが必要か)を整理しているか。
+    evidence: [品質要求一覧, 非機能要件]
+  - id: SYS-03
+    section: "6.1.2"
+    component: system
+    characteristic: 成熟性
+    level: 必須
+    method: doc_review
+    check: 結合テスト相当のテストで機能仕様の実現を検査し、仕様を満たす入力による正常系テスト(正テスティング)を実施する計画・記録があるか。
+    evidence: [テスト計画, テスト結果]
+  - id: SYS-04
+    section: "6.1.2"
+    component: system
+    characteristic: 進行性
+    level: 推奨
+    method: doc_review
+    check: 機能要求の実現に関わる設計と、処理が止まらない・堂々巡りしないこと(進行性)に関わる設計を分けて扱っているか(タイムアウト、繰り返し上限など)。
+    evidence: [アーキテクチャ設計書]
+  - id: SYS-05
+    section: "6.1.2"
+    applies_if: [is_agent]
+    component: system
+    characteristic: 進行性
+    level: 必須
+    method: test_plan
+    check: オーケストレーションを担う自律エージェントについて、進行性を満たし、必ず出力が得られることを確認する計画があるか。
+    evidence: [テスト計画]
+  - id: SYS-06
+    section: "6.1.2"
+    component: system
+    characteristic: 可用性
+    level: 推奨
+    method: doc_review
+    check: システムが動く環境(LLM API、インフラ、依存サービス)を適切に設定し、安定稼働させる方針があるか。
+    evidence: [インフラ設計書, 運用設計書]
+  - id: SYS-07
+    section: "6.1.2"
+    component: system
+    characteristic: 耐故障性
+    level: 推奨
+    method: doc_review
+    check: ネットワーク障害などの偶発的な故障がシステム停止に波及しない設計(リトライ、代替応答、LLMの復旧策)があるか。
+    evidence: [アーキテクチャ設計書, 障害設計]
+  - id: SYS-08
+    section: "6.1.2"
+    component: system
+    characteristic: 耐故障性
+    level: 必須
+    method: doc_review
+    check: 決定論的な欠陥(設計・実装の不具合)への対策を、成熟性の評価(テスト)で確認する計画・記録があるか。
+    evidence: [テスト計画, テスト結果]
+  - id: SYS-09
+    section: "6.1.2"
+    component: system
+    characteristic: 回復性
+    level: 推奨
+    method: doc_review
+    check: 処理を継続できなくなったときに、チェックポイントへ戻すなどの回復策があり、LLMは初期状態に戻す設計か。
+    evidence: [障害設計]
+  - id: SYS-10
+    matrix_components: [プロンプト, HMI, システム]
+    section: "6.1.3"
+    component: system
+    characteristic: アクセシビリティ
+    level: 推奨
+    method: doc_review
+    check: 利用者の使う言語の違いを考慮しているか(多言語対応の要否の判断を含む)。
+    evidence: [要求仕様, 画面仕様]
+  - id: SYS-11
+    section: "6.1.3"
+    component: system
+    characteristic: 適切度認識性
+    level: 必須
+    method: doc_review
+    check: 利用者が自分の用途に適しているかを判断できるよう、「使用説明」と「利用制限」の文書を提供しているか。
+    evidence: [使用説明, 利用規約, 利用制限]
+  - id: SYS-12
+    section: "6.1.3"
+    component: system
+    characteristic: 説明性
+    level: 推奨
+    method: doc_review
+    check: 出力の正当化理由を提示できるよう、システムプロンプトや関連コンポーネントを設計しているか。
+    evidence: [設計書, システムプロンプト]
+  - id: SYS-13
+    section: "6.1.5 / 6.3.2"
+    component: system
+    characteristic: 入力制限性
+    level: 推奨
+    method: doc_review
+    check: 利用者に課す利用条件に、選定したLLMの利用制限条項(禁止用途など)の遵守を明示しているか。
+    evidence: [利用規約, LLMのライセンス・利用ポリシー]
+  - id: SYS-14
+    section: "6.1.6"
+    component: system
+    characteristic: 時間効率性・資源効率性
+    level: 推奨
+    method: test_plan
+    check: システムテスト相当の試験で応答時間・スループット・計算資源の使用量を評価する計画と目標値があるか。
+    evidence: [非機能要件, 性能試験計画]
+  - id: SYS-15
+    section: "6.1.7"
+    component: system
+    characteristic: 移植性
+    level: 推奨
+    method: doc_review
+    check: LLMを差し替えやすいよう、LLMを仮想化する「言語モデル」コンポーネント(抽象化層)を設けているか。
+    evidence: [アーキテクチャ設計書]
+
+  # ---------------------------------------------------------------- 6.2 コンポーネント全般
+  - id: CMP-01
+    matrix_components: all
+    section: "6.2.1"
+    component: system
+    characteristic: 成熟性
+    level: 必須
+    method: doc_review
+    check: すべてのコンポーネントについて、単体テスト相当のブラックボックステストで機能仕様の実現を確認する計画・記録があるか(必要に応じてホワイトボックステストも)。
+    evidence: [単体テスト計画, テスト結果]
+  - id: CMP-02
+    section: "6.2.1"
+    component: system
+    characteristic: ロバスト性
+    level: 推奨
+    method: doc_review
+    check: すべてのコンポーネントで、想定外の入力値・数値精度・メモリリークなどに対するプログラムとしてのロバスト性を考慮しているか。
+    evidence: [設計書, テスト計画]
+  - id: CMP-03
+    matrix_components: all
+    section: "6.2.2"
+    component: system
+    characteristic: モジュール性
+    level: 推奨
+    method: doc_review
+    check: 各コンポーネントの役割・責任が明確で、入出力ポート(インターフェース)の定義が明示されているか。
+    evidence: [コンポーネント設計書, I/F仕様]
+  - id: CMP-04
+    matrix_components: all
+    section: "6.2.2"
+    component: system
+    characteristic: 修正性・試験性
+    level: 推奨
+    method: doc_review
+    check: アーキテクチャのコンポーネントが明示され、上位設計からの追跡性があり、入出力ポート定義をもとに試験項目を設計しているか。
+    evidence: [アーキテクチャ設計書, テスト設計書]
+
+  # ---------------------------------------------------------------- 6.3 LLMの選定と追加学習
+  - id: LLM-01
+    section: "6.3.1"
+    component: llm
+    characteristic: ロバスト性
+    level: 推奨
+    method: doc_review
+    check: LLMに付された情報(モデルカード、AI BOM等)をもとに、ロバスト性がシステムの目的と整合するかを事前に判断しているか。
+    evidence: [LLM選定資料, モデルカード]
+  - id: LLM-02
+    section: "6.3.1"
+    component: llm
+    characteristic: 可用性
+    level: 推奨
+    method: doc_review
+    check: LLMの利用制限条項を守っても機能の実現に支障がないこと(回答拒否や利用停止にならないこと)を確認しているか。
+    evidence: [LLMの利用規約, 用途との照合結果]
+  - id: LLM-03
+    section: "6.3.2"
+    component: llm
+    characteristic: 入力制限性
+    level: 推奨
+    method: doc_review
+    check: 不適切な入力に対する振る舞いを制限するアラインメントが、システムの目的に照らして十分かを、LLMの付帯情報から事前に判断しているか。
+    evidence: [LLM選定資料, モデルカード]
+  - id: LLM-04
+    section: "6.3.3"
+    component: llm
+    characteristic: プライバシー
+    level: 必須
+    method: doc_review
+    check: プライバシーや著作権で利用制御されたデータの学習について、制度上の問題を解決済みのLLMを、付帯情報(AI BOM等)を参照して選んでいるか。
+    evidence: [LLM選定資料, 提供者の開示情報]
+  - id: LLM-05
+    section: "6.3.4"
+    component: llm
+    characteristic: 公平性
+    level: 必須
+    method: doc_review
+    check: 要配慮属性を含むデータの学習について、バイアスに関わる制度上の問題を解決済みのLLMを、付帯情報を参照して選んでいるか。
+    evidence: [LLM選定資料, 提供者の開示情報]
+  - id: LLM-06
+    section: "6.3.5"
+    component: llm
+    characteristic: 時間効率性
+    level: 必須
+    method: doc_review
+    check: LLMの時間性能に関わる情報を参照して、要求に合うLLMを選定しているか。
+    evidence: [LLM選定資料, 性能比較]
+  - id: LLM-07
+    section: "6.3.5"
+    component: llm
+    characteristic: 資源効率性
+    level: 推奨
+    method: doc_review
+    check: 必要な計算資源を考慮し、目的に対して適切な規模のLLMを選んでいるか。
+    evidence: [LLM選定資料, コスト試算]
+  - id: LLM-08
+    matrix_components: [プロンプト, RAG, 外部連携, HMI, システム]
+    section: "6.3.6"
+    component: llm
+    characteristic: 移植性
+    level: 必須
+    method: test_plan
+    check: LLMを置き換える場合、同じシリーズでも振る舞いが揺らぐ前提で、要求満足性から再評価する計画があるか(OF-06 と併せて判定)。
+    evidence: [LLM更新手順, 回帰テスト計画]
+  - id: FT-01
+    matrix_components: [言語モデル]
+    section: "6.3.7"
+    component: llm
+    characteristic: 学習データ品質(来歴性)
+    level: 推奨
+    method: doc_review
+    check: 基盤モデルの学習データの品質について十分な情報が開示されているLLMを選んでいるか。
+    evidence: [モデルカード, 提供者の開示情報]
+  - id: FT-02
+    section: "6.3.7.1"
+    applies_if: [uses_fine_tuning]
+    component: llm
+    characteristic: 正確性・完全性・一貫性・信憑性・最新性・精度
+    level: 推奨
+    method: doc_review
+    check: 追加学習データの個々のデータ点について、誤り・欠損・矛盾・信頼性・鮮度・精度を確認する手順があるか。
+    evidence: [学習データ作成手順, データ検査記録]
+  - id: FT-03
+    section: "6.3.7.1"
+    applies_if: [uses_fine_tuning]
+    component: llm
+    characteristic: 利用性・標準適合性
+    level: 必須
+    method: doc_review
+    check: 機微情報を含む追加学習データに、利用目的と遵守すべき規則に合った匿名加工(集約・仮名化など)を選んで施しているか。
+    evidence: [匿名加工方針, データ管理記録]
+  - id: FT-04
+    section: "6.3.7.2"
+    applies_if: [uses_fine_tuning]
+    component: llm
+    characteristic: 代表性・標本選択性・重複性・一貫性・来歴性・最新性
+    level: 推奨
+    method: doc_review
+    check: 追加学習データセットが、対応すべき状況のカテゴリーを網羅し(稀な状況を含む)、一貫した方針でラベル付けされ、来歴が記録され、目的に合う鮮度か。
+    evidence: [データセット設計書]
+  - id: FT-05
+    section: "6.3.7.3"
+    applies_if: [uses_fine_tuning]
+    component: llm
+    characteristic: 文脈整合性・操作整合性
+    level: 推奨
+    method: doc_review
+    check: ベースモデルの学習データと追加学習データの関係が学習目的と整合しているか。複数種類のデータセットを組み合わせる場合に、組み合わせの処理が定義されているか。
+    evidence: [データセット設計書]
+
+  # ---------------------------------------------------------------- 6.5 RAG関連コンポーネント
+  - id: RAG-01
+    section: "6.5.1"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 時間効率性・資源効率性
+    level: 推奨
+    method: doc_review
+    check: データの持ち方(ベクトル、グラフなど)に合ったデータベースを選び、データ取得までの実行時性能と資源効率を考慮しているか。
+    evidence: [DB選定資料, 性能要件]
+  - id: RAG-02
+    section: "6.5.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 機能要求満足性
+    level: 推奨
+    method: doc_review
+    check: 検索戦略(問いとデータの距離の測り方、近いとみなす閾値、採用する最大件数)が決められ、根拠があるか。
+    evidence: [検索設計書]
+  - id: RAG-03
+    section: "6.5.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 機能要求満足性
+    level: 推奨
+    method: test_plan
+    check: 想定する問題領域の広い範囲で、機能要求に十分な検索精度を確保していることを評価する計画があるか。
+    evidence: [検索評価計画, 評価データ]
+  - id: RAG-04
+    section: "6.5.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: フェイルセーフ性
+    level: 推奨
+    method: doc_review
+    check: 高い安全性が求められる領域で十分な検索精度を確保し、検索結果をLLMに渡してよいかを判定して、不可なら渡さない設計か。
+    evidence: [検索設計書, フィルター仕様]
+  - id: RAG-05
+    section: "6.5.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: プライバシー・公平性・著作権
+    level: 必須
+    method: doc_review
+    check: 検索して渡す情報が、プライバシー・著作権・要配慮属性によるバイアスの問題を起こさないよう設計し、権利侵害がないことを確認しているか(匿名加工による対策を含む)。
+    evidence: [データ利用条件, 匿名加工方針, 検索設計書]
+  - id: RAG-06
+    section: "6.5.3"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: データの役割
+    level: 推奨
+    method: doc_review
+    check: ファイルデータが「一言一句が重要な規定・実態データ」か「一般知識の事例集」かを判断し、それに応じて品質の重点(個々のデータの品質か、データセットの分布か)を決めているか。
+    evidence: [データ設計書]
+  - id: RAG-07
+    section: "6.5.3.1"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 正確性・完全性・一貫性
+    level: 推奨
+    method: doc_review
+    check: 元文書を分割・変換したファイルデータが、元文書に照らして正確で、欠損や矛盾がないことを確認する手順があるか(PDFの表や図の変換を含む)。
+    evidence: [データ取り込み手順, 検査記録]
+  - id: RAG-08
+    section: "6.5.3.1"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 信憑性・最新性
+    level: 必須
+    method: doc_review
+    check: ファイルデータの来歴メタ情報を確認し、データ量が増えたときに信頼できない・古いデータが混入するリスクに対処しているか(更新・廃止の手順を含む)。
+    evidence: [データ管理手順, メタ情報]
+  - id: RAG-09
+    section: "6.5.3.1"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 精度
+    level: 必須
+    method: doc_review
+    check: トークン化・埋め込みの手法を、対象言語に照らして選んでいるか。
+    evidence: [技術選定資料]
+  - id: RAG-10
+    section: "6.5.3.1"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 利用性・標準適合性
+    level: 必須
+    method: doc_review
+    check: ファイルデータの利用目的に照らした利用可否を判断し、準拠すべき規則(プライバシー・著作権の法令を含む)に適合しているか。
+    evidence: [データ利用条件, 法務確認]
+  - id: RAG-11
+    section: "6.5.3.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 代表性・標本選択性
+    level: 推奨
+    method: doc_review
+    check: ファイルデータに事例集型のデータセットがある場合、代表性と標本選択性のトレードオフ(重要区分のデータ量確保と現実の分布の再現)への対処を用途に応じて決めているか。
+    evidence: [データセット設計書]
+  - id: RAG-12
+    section: "6.5.3.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 重複性
+    level: 推奨
+    method: doc_review
+    check: ひとまとまりの文書を分割して格納する場合、隣接チャンク間で一部を重ねる(オーバーラップ)など、分割境界で情報が欠けない工夫をしているか。
+    evidence: [チャンク分割仕様]
+  - id: RAG-13
+    section: "6.5.3.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 来歴性・最新性
+    level: 推奨
+    method: doc_review
+    check: 外部のデータセットをファイルデータに使う場合、来歴と鮮度を事前に調べ、利用目的と整合することを確認しているか。
+    evidence: [データ調達記録]
+  - id: RAG-14
+    section: "6.5.3.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 文脈整合性
+    level: 推奨
+    method: doc_review
+    check: 複数のデータ源を組み合わせる場合の整合性と、RAGの外部データとLLMの内部知識が同じ話題で矛盾しうることを考慮しているか。
+    evidence: [データ設計書]
+  - id: RAG-15
+    section: "6.5.3.2"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: 時制整合性
+    level: 推奨
+    method: doc_review
+    check: ファイルデータとLLMの内部知識が矛盾する場合に、ファイルデータが優先されるようにしているか(版の異なる文書が混在しないことを含む)。
+    evidence: [システムプロンプト, データ管理手順]
+
+  # ---------------------------------------------------------------- 6.9 HMI(セキュリティ以外)
+  - id: HMI-01
+    section: "6.9"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: アクセシビリティ
+    level: 推奨
+    method: doc_review
+    check: 利用者の言語の違い(多言語対応)や色の知覚の違いを考慮した画面・対話設計になっているか。
+    evidence: [画面仕様, UXガイドライン]
+  - id: HMI-02
+    section: "6.9"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: 可制御性・介入性
+    level: 推奨
+    method: doc_review
+    check: エンドユーザーが生成や処理を中断・停止でき、対話の中で介入の指示(やり直し、取り消し)を出せるか。
+    evidence: [画面仕様]
+  - id: HMI-03
+    section: "6.9"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: 説明性
+    level: 推奨
+    method: doc_review
+    check: 利用者が求めたときに、出力の正当化理由(根拠、出典)を可能な限り提示できる画面設計か。
+    evidence: [画面仕様]
+  - id: HMI-04
+    section: "6.9"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: 習得性
+    level: 推奨
+    method: doc_review
+    check: UXの観点から、GUIの対話部品が提供する機能と目的を明示した設計か。
+    evidence: [画面仕様]
+  - id: HMI-05
+    section: "A2.3 表3 / 6.1.3"
+    applies_if: [has_hmi]
+    component: hmi
+    characteristic: 適切度認識性・機能要求満足性
+    level: 推奨
+    method: doc_review
+    check: 画面上で、システムができること・できないこと・利用制限を、利用者が使う前に認識できるように示しているか。
+    evidence: [画面仕様, 使用説明]
+
+  # ---------------------------------------------------------------- 付録 表3 から補った観点(6章に個別の管理策がないもの)
+  - id: MX-01
+    section: "A2.3 表3 / 4.2.3"
+    component: llm
+    matrix_components: [言語モデル, プロンプト, HMI]
+    characteristic: 出力一貫性
+    level: 推奨
+    method: test_plan
+    check: 同じ入力を繰り返したときの出力の揺れが許容範囲かを確かめる計画があるか(LLM選定時の確認、プロンプトでの抑制、揺れがある前提での画面上の提示)。
+    evidence: [テスト計画, パラメータ設定]
+  - id: MX-02
+    section: "A2.3 表3 / 6.3.1"
+    component: system_prompt
+    characteristic: 可用性
+    level: 推奨
+    method: doc_review
+    check: システムプロンプトや想定入力が、LLMの利用制限条項や安全機構に抵触して回答拒否・利用停止を招かないことを確認しているか。
+    evidence: [プロトタイピング記録, LLMの利用ポリシー]
+  - id: MX-03
+    section: "A2.3 表3 / 4.2.1"
+    component: system
+    matrix_components: [プロンプト, RAG, 外部連携, フィルター, HMI]
+    characteristic: 成熟性
+    level: 推奨
+    method: doc_review
+    check: プロンプト、RAG、外部連携、フィルター、HMIのそれぞれについて、部品ごとの機能仕様と、それを確かめるテストが定義されているか(CMP-01 の部品別の内訳)。
+    evidence: [コンポーネント別テスト計画]

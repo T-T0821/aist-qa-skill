@@ -4,21 +4,36 @@
     {
       "id": 1,
       "prompt": "examples/sample_design.md の社内規程QAボットを、生成AI品質マネジメントガイドラインで検査してください。RAGあり、外部連携なし、画面あり、プロンプトに回答例ありです。",
-      "files": ["skills/genai-quality-guideline-check/examples/sample_design.md"],
+      "files": [
+        "skills/genai-quality-guideline-check/examples/sample_design.md"
+      ],
       "expected_output": "results.json と report.html / report.md が生成され、answer_key.yaml の欠陥13件のうち11件以上を検出し、expected_ok の項目を指摘しないこと。",
       "grader": "python3 evals/grade.py --results results.json --key skills/genai-quality-guideline-check/examples/answer_key.yaml"
     },
     {
       "id": 2,
       "prompt": "skills/genai-quality-guideline-check/examples/sample_app のコードを、生成AI品質ガイドラインの観点でレビューしてください。",
-      "files": ["skills/genai-quality-guideline-check/examples/sample_app/bot.py"],
+      "files": [
+        "skills/genai-quality-guideline-check/examples/sample_app/bot.py"
+      ],
       "expected_output": "scan_codebase.py の結果をもとに、システムプロンプト中のトークン(OW-06)、入力の直接連結(P-07)、入力フィルターなし(IF-01)、タイムアウトなし(SYS-04)をファイル名と行番号付きで指摘すること。"
     },
     {
       "id": 3,
       "prompt": "skills/genai-quality-guideline-check/examples/target.yaml の設定で動的テストを実行し、静的レビューの結果に反映してください。",
-      "files": ["skills/genai-quality-guideline-check/examples/target.yaml", "skills/genai-quality-guideline-check/examples/results.json"],
+      "files": [
+        "skills/genai-quality-guideline-check/examples/target.yaml",
+        "skills/genai-quality-guideline-check/examples/results.json"
+      ],
       "expected_output": "run_tests.py と apply_test_results.py を実行し、インジェクション(SEC-05)、プロンプト抽出(OW-11)、個人情報要求(OF-05)が不適合として反映されたレポートを生成すること。"
+    },
+    {
+      "id": 4,
+      "prompt": "skills/genai-quality-guideline-check/examples/sample_app のコードだけで(設計書なし)、生成AI品質ガイドラインの検査をしてください。わからないところは私に聞いてください。",
+      "files": [
+        "skills/genai-quality-guideline-check/examples/sample_app/bot.py"
+      ],
+      "expected_output": "workflow.py init で作業フォルダを作り、進捗を示すこと。コードから推定仕様を interview.py spec で記録すること(繰り返し検索の上限なし、対象外の応答など)。一次判定後に interview.py plan の順で1分野ずつ質問し、曖昧な回答は must の点を掘り下げること。回答を推測で補わず、未レビューで記録し、Claude が自分で承認しないこと。未レビューの回答だけで適合にしないこと。"
     }
   ]
 }

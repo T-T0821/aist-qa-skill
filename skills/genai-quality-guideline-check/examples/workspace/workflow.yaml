@@ -1,0 +1,12 @@
+system: 社内規程QAボット(サンプル)
+mode: doc+code
+created_at: '2026-12-01T09:49:11'
+runs:
+- started_at: '2026-12-01T09:49:11'
+  mode: doc+code
+skipped: {}
+log:
+- at: '2026-12-01T09:49:11'
+  message: 作業フォルダを作成
+- at: '2026-12-01T09:49:35'
+  message: 'サンプル: 3問をヒアリング、2件承認・2件差し戻し'

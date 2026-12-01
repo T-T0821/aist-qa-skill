@@ -1,6 +1,6 @@
 ---
 name: genai-quality-guideline-check
-description: 産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)に沿った非公式の検査ツール。LLM利用システムの設計書・システムプロンプト・コードベースを検査し、必要なら実システムへの動的テスト(インジェクション、出力一貫性、回帰)も行い、節番号付きの指摘と改善案を HTML レポート(と必要なら Markdown)で出す。LLMアプリやRAG・チャットボットの設計レビュー、コードレビュー、プロンプトのセキュリティ確認、生成AIの品質検査を頼まれたときに使う。
+description: 産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)に沿った非公式の検査ツール。LLM利用システムの設計書・システムプロンプト・コードベースを検査し、必要なら実システムへの動的テスト(インジェクション、出力一貫性、回帰)も行い、設計書やコードで判断できない点はユーザーにヒアリングし、人がレビューする補足資料として保存して次回も使い回す。節番号付きの指摘と改善案を HTML レポート(と必要なら Markdown)で出す。LLMアプリやRAG・チャットボットの設計レビュー、コードレビュー、プロンプトのセキュリティ確認、生成AIの品質検査を頼まれたときに使う。
 ---
 
 # 生成AI品質検査
@@ -27,6 +27,22 @@ description: 産総研「生成AI品質マネジメントガイドライン第1�
 - ガイドライン本文を長く転載しない。参照ファイルの要約と節番号で示す。
 
 ## 手順
+
+### 0. 作業フォルダを用意し、進捗を管理する
+
+検査対象のリポジトリ(なければ作業用のフォルダ)に作業フォルダ `.genai-quality/` を作り、成果物をすべてそこに置く。
+
+```bash
+python3 <skill_dir>/scripts/workflow.py init --dir .genai-quality --system "<システム名>" --mode doc|code|doc+code
+python3 <skill_dir>/scripts/workflow.py status --dir .genai-quality --md .genai-quality/progress.md
+```
+
+- `--mode` は渡された材料で決める。設計書のみ `doc`、コードのみ `code`、両方 `doc+code`。
+- 工程は「前提確認 → 項目選定 → 一次判定 → ヒアリング → 人のレビュー → 再判定 → レポート」の7つ。`status` が成果物から各工程の進み具合を判定し、次にやることを示す。
+- **各工程の終わりと、ユーザーに返答するたびに `status` を実行し、進捗をユーザーに見せる。** 中断した検査は `status` から再開する。
+- ユーザーの判断で工程を飛ばすときは `workflow.py skip --step <工程> --reason <理由>`、出来事は `workflow.py log --message` で残す。
+- 既存の `.genai-quality/` があれば、`init` は新しい検査として記録し、`supplement.yaml`(補足資料)を引き継ぐ。
+- 以降の手順の `results.json`、`profile.yaml`、`supplement.yaml`、`report.html` は、この作業フォルダの中に置く。
 
 ### 1. 前提を確認する
 
@@ -70,7 +86,7 @@ python3 <skill_dir>/scripts/select_items.py --profile profile.yaml --out results
 | 適合 | 資料に対応する記述があり、内容も妥当 |
 | 一部適合 | 記述はあるが不足や曖昧さがある |
 | 不適合 | 記述が項目の趣旨に反する、または明らかに欠けている設計 |
-| 証跡なし | 資料からは判断できない |
+| 証跡なし | 資料・コード・承認済みの補足資料からは判断できない(手順3dのヒアリング対象) |
 | 対象外 | 構成上当てはまらない(理由を所見に書く) |
 | テスト計画 | `method: test_plan` の項目で、テストでしか確かめられない場合。改善案欄にテスト内容を書く |
 
@@ -107,6 +123,13 @@ python3 <skill_dir>/scripts/scan_codebase.py --root <repo> --out code_scan.json 
 
 `source` 欄には `ファイル:行` を書き、`evidence_quote` にはコードの該当行を短く引用する。
 
+### 3a. 設計書がない、または判断に足りない場合
+
+設計書がなくても、コードを仕様とみなして検査できる。ただし、コードからわかるのは「実装がどうなっているか」だけで、「どうあるべきか(意図・要件)」と「どう運用しているか(プロセス)」はわからない。設計書があっても、そこに書かれていなければ同じである。
+
+- コードから読み取れる仕様(プロンプトの指示、対応範囲、拒否条件、モデルと設定、データの出典など)は、`interview.py spec` で**推定仕様**として記録する。意図どおりかは人がレビューで確かめる。
+- 意図・要件と運用・プロセスの不足は、手順3dのヒアリングで補う。推測で「適合」にしない。
+
 ### 3c. 動的テストをする場合(モードC)
 
 `assets/templates/` の雛形を作業フォルダにコピーし、ユーザーと一緒に埋める。
@@ -125,25 +148,45 @@ python3 <skill_dir>/scripts/apply_test_results.py --results results.json --tests
 - LLM を更新する前に `--save-baseline` で回帰テストの基準を保存しておくと、更新後の低下を OF-06・LLM-08 として判定できる。
 - テストで不適合なのに文書上は適合の項目は、自動で「一部適合」に下がる。この場合は、実装と文書の食い違いとして所見に書く。
 
+### 3d. 不足情報をヒアリングする(GRILL)
+
+一次判定で「証跡なし」が残ったら、ユーザーに質問して補う。**進め方の詳細は `references/interview_guide.md` を必ず読む。**
+
+```bash
+python3 <skill_dir>/scripts/interview.py plan --results results.json --supplement supplement.yaml --md plan.md
+python3 <skill_dir>/scripts/interview.py record --supplement supplement.yaml --qid Q-OPS-03 --by "運用責任者" --answer "..." [--missing "..."]
+python3 <skill_dir>/scripts/interview.py sheet --supplement supplement.yaml --html review_sheet.html
+```
+
+- 質問は `checklist/interview.yaml` の質問集から、判定できる項目(特に必須)の多い順に選ばれる。承認済みの回答は聞き直さない。差し戻しや期限切れの回答は聞き直す。
+- 1回に1分野ずつ聞き、曖昧な回答は `must` の点を具体的に掘り下げる。回答は推測で補わず、不明は不明のまま記録する。
+- 記録した回答はすべて「未レビュー」になる。レビューシートを作り、ユーザーに「誰がレビューするか」を確かめて渡す。**Claude は自分で承認しない。** ユーザーが承認・差し戻しを伝えたら `interview.py review` で記録する。
+- 再判定では、承認された回答を資料と同じく根拠にし、`source` に `補足資料 Q-XXX-00` と書く。未レビューの回答だけを根拠にする場合は「一部適合」までにする。
+- ユーザーがヒアリングに答えられない、または今回は見送る場合は、`workflow.py skip --step interview --reason ...` で記録し、該当項目は「証跡なし」のままにする。
+
 ### 4. レポートを作る
 
 ```bash
-python3 <skill_dir>/scripts/render_report.py --results results.json --html report.html --md report.md
+python3 <skill_dir>/scripts/render_report.py --results results.json --supplement supplement.yaml --html report.html --md report.md
 ```
 
 HTML レポートが主な成果物で、ブラウザで開くだけで読める1ファイルになる(判定・レベルでの絞り込み、検索、印刷に対応)。Markdown は PR やチャットに貼る用で、不要なら `--md` を省く。
 スクリプトが未判定や根拠欠落でエラーを出したら、該当項目を直して再実行する。
 レポートには、検査マトリクス(付録 表3・表4)のマスごとに最も悪い判定を示した表が付く。✕や?が集まっている列(コンポーネント)を、所見のまとめに使う。
 
-仕上がったら、ユーザーへの返答の冒頭に次の3点を書く。
+`--supplement` を付けると、推定仕様と補足資料のレビュー状況がレポートに載り、補足資料の使い方が規則どおりかも検証される。
+
+仕上がったら、ユーザーへの返答の冒頭に次の4点を書く。
 
 - 必須項目の不適合・証跡なしの件数
 - 優先対応の上位3件
-- 追加で用意してほしい資料
+- レビュー待ち・差し戻しの補足資料と、レビューする人へのお願い
+- `workflow.py status` の進捗と、次にやること
 
 ## 出力の例
 
 `examples/` に、架空の社内規程QAボットの設計書と、それを検査した結果(results.json、report.html、report.md)がある。判定の粒度と書きぶりの参考にする。
+`examples/workspace/` は、作業フォルダの例(ヒアリング3問、推定仕様3件、承認・差し戻し・未レビューが混在した途中の状態)。
 
 ## 資料が多いとき
 

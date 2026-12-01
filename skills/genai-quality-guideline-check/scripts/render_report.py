@@ -2,7 +2,7 @@
 """判定済みJSONから HTML レポートと Markdown レポートを作る。未判定の項目があればエラーで止める。
 
 使い方:
-  python3 scripts/render_report.py --results results.json --html report.html [--md report.md]
+  python3 scripts/render_report.py --results results.json --html report.html [--md report.md] [--supplement supplement.yaml]
 """
 import argparse
 import collections
@@ -69,6 +69,23 @@ def validate(data):
     return errors
 
 
+def supplement_view(data, sup):
+    """補足資料の状況をレポート用にまとめる。"""
+    from interview import entry_state, refs_in
+    states = {k: entry_state(v, 365) for k, v in sup["answers"].items()}
+    states.update({k: entry_state(v, 365) for k, v in sup["inferred_spec"].items()})
+    pending = []
+    for r in data["results"]:
+        refs = refs_in(r.get("source", "")) + refs_in(r.get("evidence_quote", ""))
+        if refs and not any(states.get(x, "").startswith("承認") for x in refs):
+            pending.append(r["id"])
+    return {
+        "spec": [(k, v.get("text", ""), v.get("source", ""), states[k]) for k, v in sup["inferred_spec"].items()],
+        "answers": [(k, v.get("topic", ""), states[k], v.get("missing") or []) for k, v in sup["answers"].items()],
+        "pending_items": pending,
+    }
+
+
 def esc(s):
     return str(s or "").replace("|", "\\|").replace("\n", " ")
 
@@ -98,6 +115,21 @@ def render_md(data):
         out.append(f"| {j} | {count.get(j, 0)} |")
     if data.get("skipped_by_profile"):
         out.append(f"\nプロファイルにより対象外とした項目: {', '.join(data['skipped_by_profile'])}")
+
+    sv = data.get("_supplement")
+    if sv:
+        if sv["spec"]:
+            out.append("\n## 推定仕様(コードから推定)\n")
+            out.append("設計書に書かれていない仕様を、コードから読み取ったものです。意図どおりかを担当者が確認してください。\n")
+            out.append("| ID | 推定した仕様 | 根拠の箇所 | レビュー |\n| --- | --- | --- | --- |")
+            for k, text, src, st in sv["spec"]:
+                out.append(f"| {k} | {esc(text)} | {esc(src)} | {st} |")
+        if sv["answers"]:
+            c = collections.Counter(st for _, _, st, _ in sv["answers"])
+            out.append("\n## 補足資料(ヒアリング)の状況\n")
+            out.append("ヒアリングの回答 " + "、".join(f"{k} {v} 件" for k, v in c.items()) + "。承認された回答だけを適合の根拠にしています。")
+            if sv["pending_items"]:
+                out.append(f"\nレビュー前の回答に基づく判定(確定していません): {', '.join(sv['pending_items'])}")
 
     out.append("\n## コンポーネント別の状況\n")
     by_comp = collections.defaultdict(collections.Counter)
@@ -163,6 +195,7 @@ def main():
     ap.add_argument("--results", required=True)
     ap.add_argument("--html", help="HTML レポート(1ファイルで完結。ブラウザで開く)")
     ap.add_argument("--md")
+    ap.add_argument("--supplement", help="補足資料(supplement.yaml)。レビュー状況をレポートに載せ、根拠の扱いを検証する")
     args = ap.parse_args()
     data = json.loads(pathlib.Path(args.results).read_text(encoding="utf-8"))
     errors = validate(data)
@@ -171,6 +204,14 @@ def main():
         sys.exit(1)
     if not (args.html or args.md):
         ap.error("--html か --md を指定してください")
+    if args.supplement:
+        from interview import check_results, load_supplement
+        sup = load_supplement(args.supplement)
+        sup_errors = check_results(data["results"], sup)
+        if sup_errors:
+            print("補足資料の扱いに不備があります:", *sup_errors, sep="\n  ", file=sys.stderr)
+            sys.exit(1)
+        data["_supplement"] = supplement_view(data, sup)
     if args.html:
         from html_report import render_html
         res = data["results"]

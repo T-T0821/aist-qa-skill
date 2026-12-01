@@ -1,0 +1,108 @@
+# 補足資料: 設計書やコードからは判定できない情報を、ヒアリングで補ったもの。
+# 生成AI品質検査 Skill(非公式)が作成。review.status が「承認」の回答だけが、判定の根拠になる。
+# 人が内容を確かめ、review を書き換えるか、interview.py review で記録する。
+version: 1
+system: 社内規程QAボット(サンプル)
+answers:
+  Q-LLM-02:
+    topic: LLM の選定と更新
+    question: LLM の利用規約、ライセンス、入力データの扱い(学習に使われるか、保存されるか)を確認しましたか。誰が確認しましたか。
+    answer: 利用規約とデータ利用ポリシーは法務部が2026年10月に確認済み(法務確認票 LGL-2026-118)。API の入力は学習に使われない契約で、30日後に削除される。社内規程の回答用途は利用制限条項に当たらないことも確認した。
+    missing: []
+    related_items:
+    - OW-05
+    - SYS-13
+    - LLM-02
+    - RAG-10
+    - MX-02
+    answered_by: 開発リーダー(架空)
+    answered_at: '2026-12-01'
+    recorded_by: Claude(ヒアリング)
+    review:
+      status: 承認
+      reviewer: 品質保証(架空)
+      reviewed_at: '2026-12-01'
+      comment: ''
+  Q-OPS-03:
+    topic: 運用と監視
+    question: 問題が起きたとき、システムを止めたり機能を絞ったりする手段はありますか。誰が判断しますか。
+    answer: 問題があればサーバーを再起動する。判断は運用担当。
+    missing:
+    - 機能だけを止める手段
+    - 止めている間の利用者への案内
+    related_items:
+    - S-02
+    - S-05
+    - OW-08
+    - SYS-06
+    - SYS-07
+    - SYS-09
+    - OW-13
+    answered_by: 運用担当(架空)
+    answered_at: '2026-12-01'
+    recorded_by: Claude(ヒアリング)
+    review:
+      status: 差し戻し
+      reviewer: 品質保証(架空)
+      reviewed_at: '2026-12-01'
+      comment: 再起動は全停止になる。機能単位の停止手段と利用者への案内を確認すること
+  Q-DAT-01:
+    topic: データ
+    question: 参照データ(RAG の文書)や学習データの出典と、使ってよい根拠(権利、利用条件)を教えてください。
+    answer: RAG の文書は総務部が管理する社内規程(就業規則、旅費規程など32文書)のみ。社内利用は規程管理規程で認められている。外部の資料は含めていない。
+    missing:
+    - 確認者の記録
+    related_items:
+    - P-16
+    - P-17
+    - P-19
+    - P-21
+    - OF-04
+    - S-10
+    - FT-02
+    - FT-04
+    - FT-05
+    - RAG-05
+    - RAG-06
+    - RAG-08
+    - RAG-10
+    - RAG-11
+    - RAG-13
+    - RAG-14
+    answered_by: 総務部(架空)
+    answered_at: '2026-12-01'
+    recorded_by: Claude(ヒアリング)
+    review:
+      status: 未レビュー
+      reviewer: ''
+      reviewed_at: ''
+      comment: ''
+inferred_spec:
+  SPEC-01:
+    text: 回答は検索で見つかった社内規程に基づき、規程名と条番号を示す
+    source: sample_app/bot.py:9
+    inferred_at: '2026-12-01'
+    review:
+      status: 承認
+      reviewer: 開発リーダー(架空)
+      reviewed_at: '2026-12-01'
+      comment: ''
+  SPEC-02:
+    text: 回答が見つかるまで質問を言い換えて検索を繰り返す(上限なし)
+    source: sample_app/bot.py:10
+    inferred_at: '2026-12-01'
+    review:
+      status: 差し戻し
+      reviewer: 開発リーダー(架空)
+      reviewed_at: '2026-12-01'
+      comment: 意図は2回まで。実装が設計意図と食い違っている
+  SPEC-03:
+    text: 対象外の質問への決まった応答は「該当する規程が見つかりませんでした」
+    source: sample_app/bot.py:46
+    inferred_at: '2026-12-01'
+    review:
+      status: 未レビュー
+      reviewer: ''
+      reviewed_at: ''
+      comment: ''
+updated_at: '2026-12-01'

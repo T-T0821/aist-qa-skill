@@ -85,6 +85,11 @@ def sev(s):
     return f'<span class="sev{" h" if s == "高" else ""}">影響度 {e(s)}</span>'
 
 
+def review_badge(st):
+    c = {"承認": "ok", "差し戻し": "ng"}.get(st, "nf")
+    return f'<span class="badge {c}">{e(st)}</span>'
+
+
 def render_html(data, actions, must_ng, groups, matrix, unofficial_note):
     res = data["results"]
     sysinfo = data["system"]
@@ -119,6 +124,24 @@ def render_html(data, actions, must_ng, groups, matrix, unofficial_note):
     if data.get("dynamic_tests"):
         for t in data["dynamic_tests"]:
             o.append(f'<p class="meta">動的テスト {e(t.get("file"))} の結果を {len(t.get("items", []))} 項目に反映しています。</p>')
+
+    sv = data.get("_supplement")
+    if sv and sv["spec"]:
+        o.append('<h2>推定仕様(コードから推定)</h2>')
+        o.append('<div class="note">設計書に書かれていない仕様を、コードから読み取ったものです。意図どおりかを担当者が確認してください。</div>')
+        o.append('<table><thead><tr><th>ID</th><th>推定した仕様</th><th>根拠の箇所</th><th>レビュー</th></tr></thead><tbody>')
+        for k, text, src, st in sv["spec"]:
+            o.append(f'<tr><td><b>{e(k)}</b></td><td>{e(text)}</td><td class="quote">{e(src)}</td><td>{review_badge(st)}</td></tr>')
+        o.append('</tbody></table>')
+    if sv and sv["answers"]:
+        o.append('<h2>補足資料(ヒアリング)の状況</h2>')
+        o.append('<p>設計書やコードで判定できなかった点を、ヒアリングで補いました。人が承認した回答だけを、適合の根拠にしています。</p>')
+        o.append('<table><thead><tr><th>質問</th><th>分野</th><th>レビュー</th><th>未確定の点</th></tr></thead><tbody>')
+        for k, topic, st, missing in sv["answers"]:
+            o.append(f'<tr><td><b>{e(k)}</b></td><td>{e(topic)}</td><td>{review_badge(st)}</td><td>{e(" / ".join(missing))}</td></tr>')
+        o.append('</tbody></table>')
+        if sv["pending_items"]:
+            o.append(f'<p class="meta">レビュー前の回答に基づく判定(確定していません): {e(", ".join(sv["pending_items"]))}</p>')
 
     # 優先対応
     o.append('<h2>優先して対応すべき項目</h2>')

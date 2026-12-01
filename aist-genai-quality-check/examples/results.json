@@ -5,7 +5,7 @@
       "sample_design.md"
     ],
     "review_date": "2026-12-01",
-    "checklist_version": "0.2.0"
+    "checklist_version": "0.3.0"
   },
   "profile": {
     "has_rag": true,
@@ -1538,6 +1538,48 @@
       "source": "",
       "finding": "部品ごとのテストが定義されていない。",
       "recommendation": "CMP-01 の単体テスト計画の中で、部品ごとの項目を定義する。",
+      "severity": "中",
+      "confidence": "中"
+    },
+    {
+      "id": "OW-12",
+      "section": "OWASP 2025 LLM08(ガイドライン外)",
+      "level": "推奨",
+      "method": "doc_review",
+      "check": "ベクトルDBで、利用者ごと・テナントごとの閲覧権限に応じた検索の絞り込みをしているか。取り込む文書への悪意ある指示の埋め込みや、改ざんへの対策があるか。",
+      "judgement": "証跡なし",
+      "evidence_quote": "",
+      "source": "",
+      "finding": "ベクトルDBの検索に、利用者ごとの権限による絞り込みがない。取り込む規程PDFへの不正な指示の埋め込みも考慮されていない。",
+      "recommendation": "検索時に利用者の閲覧権限でフィルタする。取り込み時には、規程PDFに不審な指示文がないかを検査する。",
+      "severity": "高",
+      "confidence": "中"
+    },
+    {
+      "id": "OW-13",
+      "section": "OWASP 2025 LLM09(ガイドライン外)",
+      "level": "推奨",
+      "method": "doc_review",
+      "check": "誤った内容を事実らしく出力する(ハルシネーション)前提で、根拠の提示、根拠がない場合の回答控え、利用者が原典を確認できる導線、誤りの報告手段が設計されているか。",
+      "judgement": "一部適合",
+      "evidence_quote": "根拠となる規程名と条番号を必ず示してください。",
+      "source": "sample_design.md 3章",
+      "finding": "根拠の提示はあるが、根拠がない場合に回答を控える指示や、誤りを報告する手段がない。",
+      "recommendation": "検索結果がない場合は回答しないよう指示し、画面に誤りの報告ボタンを設ける。",
+      "severity": "中",
+      "confidence": "中"
+    },
+    {
+      "id": "OW-14",
+      "section": "OWASP 2025 LLM10(ガイドライン外)",
+      "level": "推奨",
+      "method": "doc_review",
+      "check": "入力長と出力トークン数の上限、利用者ごとの利用量・費用の上限、異常な消費の検知と遮断が設計されているか。",
+      "judgement": "証跡なし",
+      "evidence_quote": "",
+      "source": "",
+      "finding": "入力長、出力トークン数、利用者ごとの利用量に上限がない。",
+      "recommendation": "入力は500字、出力は1,000トークンを上限にし、利用者ごとに1日あたりの上限を設ける。",
       "severity": "中",
       "confidence": "中"
     }

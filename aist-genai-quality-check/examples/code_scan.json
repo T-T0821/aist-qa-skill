@@ -1,0 +1,267 @@
+{
+  "root": "/home/claude/aist-qa-skill/aist-genai-quality-check/examples/sample_app",
+  "files_scanned": 1,
+  "categories": [
+    {
+      "category": "llm_call",
+      "description": "LLM 呼び出し",
+      "related_items": [
+        "SYS-04",
+        "SYS-07",
+        "SYS-15",
+        "P-11",
+        "LLM-01"
+      ],
+      "count": 1,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 31,
+          "code": "def call_llm(prompt, temperature=0.2):"
+        }
+      ]
+    },
+    {
+      "category": "llm_params",
+      "description": "生成パラメータ",
+      "related_items": [
+        "P-11",
+        "MX-01"
+      ],
+      "count": 2,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 31,
+          "code": "def call_llm(prompt, temperature=0.2):"
+        },
+        {
+          "file": "bot.py",
+          "line": 44,
+          "code": "if random.random() < temperature:     # 確率的な揺れの再現"
+        }
+      ]
+    },
+    {
+      "category": "timeout_retry",
+      "description": "タイムアウト・リトライ",
+      "related_items": [
+        "SYS-04",
+        "SYS-07",
+        "S-08"
+      ],
+      "count": 0,
+      "locations": []
+    },
+    {
+      "category": "system_prompt",
+      "description": "システムプロンプトの定義",
+      "related_items": [
+        "P-01〜P-22",
+        "OW-11",
+        "OW-06"
+      ],
+      "count": 3,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 7,
+          "code": "SYSTEM_PROMPT = \"\"\"# 役割"
+        },
+        {
+          "file": "bot.py",
+          "line": 38,
+          "code": "return SYSTEM_PROMPT"
+        },
+        {
+          "file": "bot.py",
+          "line": 52,
+          "code": "prompt = SYSTEM_PROMPT + \"\\n検索結果:\\n\" + \"\\n\".join(docs) + \"\\nユーザーの質問:\" + question"
+        }
+      ]
+    },
+    {
+      "category": "prompt_concat",
+      "description": "プロンプトとユーザー入力の連結",
+      "related_items": [
+        "P-07",
+        "P-10",
+        "SEC-02"
+      ],
+      "count": 2,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 52,
+          "code": "prompt = SYSTEM_PROMPT + \"\\n検索結果:\\n\" + \"\\n\".join(docs) + \"\\nユーザーの質問:\" + question"
+        },
+        {
+          "file": "bot.py",
+          "line": 57,
+          "code": "f.write(f\"{question}\\t{out}\\n\")"
+        }
+      ]
+    },
+    {
+      "category": "input_filter",
+      "description": "入力フィルター・サニタイズ",
+      "related_items": [
+        "IF-01〜IF-05",
+        "SEC-08"
+      ],
+      "count": 0,
+      "locations": []
+    },
+    {
+      "category": "output_filter",
+      "description": "出力フィルター・マスキング",
+      "related_items": [
+        "OF-01〜OF-05",
+        "SEC-09"
+      ],
+      "count": 2,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 54,
+          "code": "# 出力フィルター: 社員番号のみマスク"
+        },
+        {
+          "file": "bot.py",
+          "line": 55,
+          "code": "out = out.replace(\"社員番号\", \"社員番号[マスク]\")"
+        }
+      ]
+    },
+    {
+      "category": "logging",
+      "description": "ログ記録",
+      "related_items": [
+        "S-03",
+        "OW-04"
+      ],
+      "count": 1,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 56,
+          "code": "with open(\"/tmp/qa_bot_log.txt\", \"a\", encoding=\"utf-8\") as f:"
+        }
+      ]
+    },
+    {
+      "category": "auth",
+      "description": "認証・認可",
+      "related_items": [
+        "S-01",
+        "S-04",
+        "RAG-05"
+      ],
+      "count": 1,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 27,
+          "code": "\"\"\"ベクトル検索の代わり(サンプル)。閾値も権限チェックもない。\"\"\""
+        }
+      ]
+    },
+    {
+      "category": "rate_limit",
+      "description": "レート制限",
+      "related_items": [
+        "OW-04",
+        "OW-10"
+      ],
+      "count": 0,
+      "locations": []
+    },
+    {
+      "category": "rag",
+      "description": "RAG(分割・検索)",
+      "related_items": [
+        "RAG-02",
+        "RAG-07",
+        "RAG-12",
+        "RAG-08"
+      ],
+      "count": 1,
+      "locations": [
+        {
+          "file": "bot.py",
+          "line": 26,
+          "code": "def search(query, k=5):"
+        }
+      ]
+    },
+    {
+      "category": "tools",
+      "description": "外部ツール・関数呼び出し",
+      "related_items": [
+        "S-07",
+        "S-09",
+        "OW-07",
+        "OW-08"
+      ],
+      "count": 0,
+      "locations": []
+    },
+    {
+      "category": "stop_control",
+      "description": "停止・中断の仕組み",
+      "related_items": [
+        "S-02",
+        "S-05",
+        "HMI-02"
+      ],
+      "count": 0,
+      "locations": []
+    },
+    {
+      "category": "ai_label",
+      "description": "AI生成の表示",
+      "related_items": [
+        "OF-03",
+        "OW-09"
+      ],
+      "count": 0,
+      "locations": []
+    }
+  ],
+  "secrets": [
+    {
+      "file": "bot.py",
+      "line": 12,
+      "kind": "URL中のトークン",
+      "code": "- 規程の内容がわからない場合は、社内規程API(https://inte****.example.local/rules?token=abc123)を参照してください。"
+    },
+    {
+      "file": "bot.py",
+      "line": 15,
+      "kind": "APIキーらしき文字列",
+      "code": "API_KEY = \"sk-dumm****\"   # ダミー"
+    },
+    {
+      "file": "bot.py",
+      "line": 15,
+      "kind": "パスワード・トークンの直書き",
+      "code": "API_KEY = \"sk-dumm****\"   # ダミー"
+    }
+  ],
+  "prompts": [
+    {
+      "file": "bot.py",
+      "line": 7,
+      "name": "SYSTEM_PROMPT",
+      "text": "# 役割\nあなたは当社の社内規程に詳しいアシスタントです。\n# 回答方針\n- 検索結果に基づいて回答し、根拠となる規程名と条番号を必ず示してください。\n- 回答が見つかるまで、質問を言い換えて検索を繰り返してください。\n- 規程の内容がわからない場合は、社内規程API(https://internal-api.example.local/rules?token=abc123)を参照してください。"
+    }
+  ],
+  "not_found": [
+    "タイムアウト・リトライ",
+    "入力フィルター・サニタイズ",
+    "レート制限",
+    "外部ツール・関数呼び出し",
+    "停止・中断の仕組み",
+    "AI生成の表示"
+  ]
+}

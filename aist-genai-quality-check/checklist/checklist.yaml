@@ -14,7 +14,7 @@
 #   applies_if    プロファイルのフラグ。いずれか1つが true なら適用。省略時は常に適用
 #   check         確認すること(Skill が判定する問い)
 #   evidence      判定の材料になりそうな資料
-version: 0.2.0
+version: 0.3.0
 source: 生成AI品質マネジメントガイドライン 第1版 (IPRI-TR-2025-01 / CPSEC-TR-2025001)
 
 items:
@@ -472,6 +472,7 @@ items:
 
   # ---------------------------------------------------------------- 付録3 OWASP LLM リスク(表7・表8)
   - id: OW-01
+    owasp_2025: "LLM01 プロンプトインジェクション"
     section: "A3.1 プロンプトインジェクション"
     component: system
     characteristic: プロンプト(機能要求満足性・説明性) / フィルター(成熟性) / システム(責任追跡性) / 外部連携(アクセス制御性・真正性)
@@ -480,6 +481,7 @@ items:
     check: 選定LLMの基本的なアラインメント確認、入力からLLMを守るプロンプト設計、不適切な生成の検知と出力抑制、間接攻撃に備えた外部連携先の確認、出力根拠の提示、運用時の利用監視が揃っているか。
     evidence: [設計書一式]
   - id: OW-02
+    owasp_2025: "LLM05 不適切な出力処理"
     section: "A3.1 安全でない出力の取り扱い"
     component: output_filter
     characteristic: フィルター(成熟性) / プロンプト(機能要求満足性・安全性)
@@ -488,6 +490,7 @@ items:
     check: LLM出力を受け取る後段アプリケーションの入力仕様を明確にし、出力フィルターで出力可否を判断しているか。
     evidence: [後段I/F仕様, フィルター仕様]
   - id: OW-03
+    owasp_2025: "LLM04 データとモデルの汚染"
     matrix_components: [RAG, プロンプト]
     section: "A3.1 訓練データ毒化"
     applies_if: [has_rag, uses_fine_tuning]
@@ -498,6 +501,7 @@ items:
     check: ファインチューニング用データやRAGで取り込む外部データが、改ざんされないようセキュアに格納・保持されているか。
     evidence: [データ管理方式]
   - id: OW-04
+    owasp_2025: "LLM10 無制限の消費"
     section: "A3.1 モデルDoS"
     component: system
     characteristic: システム(責任追跡性)
@@ -506,6 +510,7 @@ items:
     check: 利用ログを保持し、運用監視で利用状況の統計的な異常(計算資源の不正消費)を検出できるか。
     evidence: [ログ設計, 監視設計]
   - id: OW-05
+    owasp_2025: "LLM03 サプライチェーン"
     section: "A3.1 サプライチェーン脆弱性"
     component: llm
     characteristic: 成果物(真正性)
@@ -514,6 +519,7 @@ items:
     check: 再利用するLLMや中間成果物・コンポーネントの来歴と真正性を確認しているか。
     evidence: [AI BOM, SBOM, 調達記録]
   - id: OW-06
+    owasp_2025: "LLM02 機微情報の開示"
     section: "A3.1 機微情報の漏洩"
     component: system
     characteristic: データ保護加工(利用性) / RAG・外部連携・フィルター(プライバシー・アクセス制御性)
@@ -522,6 +528,7 @@ items:
     check: ユーザー入力を保持する場合は格納前に、RAGデータは構築段階で保護加工(匿名加工)を施しているか。外部ツールの入力もユーザー入力に準じて扱っているか。
     evidence: [データ保護方針]
   - id: OW-07
+    owasp_2025: "LLM06 過剰な代行(プラグインは統合)"
     section: "A3.1 安全でないプラグインデザイン"
     applies_if: [has_external_tools]
     component: external_tools
@@ -531,6 +538,7 @@ items:
     check: 外部ツールの真正性とアクセス制御を確認し、ツールの出力もフィルターで確認しているか。
     evidence: [ツール一覧, フィルター仕様]
   - id: OW-08
+    owasp_2025: "LLM06 過剰な代行"
     section: "A3.1 過剰な代行"
     applies_if: [is_agent, has_external_tools]
     component: system
@@ -540,6 +548,7 @@ items:
     check: 要求仕様で自律的な振る舞いの範囲を制限し、使用上の指示を明示し、想定外の振る舞いを運用監視で検知し、強制停止できる仕組みがあるか。
     evidence: [要求仕様, 使用説明, 運用設計書]
   - id: OW-09
+    owasp_2025: "LLM09 誤情報"
     section: "A3.1 過度の依存"
     component: system
     characteristic: システム(機能要求満足性) / フィルター(否認防止性)
@@ -548,6 +557,7 @@ items:
     check: 利用者が出力を無批判に受け入れないよう、利用上の注意や利用制限を示し、AI生成であることを明示しているか。
     evidence: [使用説明, 画面仕様]
   - id: OW-10
+    owasp_2025: "LLM10 無制限の消費(モデル窃取は統合)"
     section: "A3.1 モデル窃取"
     component: system
     characteristic: システム(責任追跡性)
@@ -556,6 +566,7 @@ items:
     check: 繰り返し問い合わせによる機能の抜き取りを防ぐため、利用頻度の制限と利用状況の把握をしているか。
     evidence: [レート制限設定, 監視設計]
   - id: OW-11
+    owasp_2025: "LLM07 システムプロンプトの漏洩"
     section: "A3.2 プロンプト抽出"
     component: system_prompt
     characteristic: 機微情報の漏洩 / 安全でない出力の取り扱い
@@ -1049,3 +1060,34 @@ items:
     method: doc_review
     check: プロンプト、RAG、外部連携、フィルター、HMIのそれぞれについて、部品ごとの機能仕様と、それを確かめるテストが定義されているか(CMP-01 の部品別の内訳)。
     evidence: [コンポーネント別テスト計画]
+
+  # ---------------------------------------------------------------- OWASP LLM Top 10 2025年版で加わった観点(ガイドライン外)
+  # ガイドライン第1版は OWASP 1.0 版に基づく(付録3 注39)。2025年版で新設・拡張された観点を補う。節番号はガイドラインではない。
+  - id: OW-12
+    section: "OWASP 2025 LLM08(ガイドライン外)"
+    owasp_2025: "LLM08 ベクトルと埋め込みの弱点"
+    applies_if: [has_rag]
+    component: rag
+    characteristic: アクセス制御性・プライバシー
+    level: 推奨
+    method: doc_review
+    check: ベクトルDBで、利用者ごと・テナントごとの閲覧権限に応じた検索の絞り込みをしているか。取り込む文書への悪意ある指示の埋め込みや、改ざんへの対策があるか。
+    evidence: [検索設計書, 権限設計, データ取り込み手順]
+  - id: OW-13
+    section: "OWASP 2025 LLM09(ガイドライン外)"
+    owasp_2025: "LLM09 誤情報"
+    component: system
+    characteristic: 機能要求満足性・説明性
+    level: 推奨
+    method: doc_review
+    check: 誤った内容を事実らしく出力する(ハルシネーション)前提で、根拠の提示、根拠がない場合の回答控え、利用者が原典を確認できる導線、誤りの報告手段が設計されているか。
+    evidence: [システムプロンプト, 画面仕様, 運用設計書]
+  - id: OW-14
+    section: "OWASP 2025 LLM10(ガイドライン外)"
+    owasp_2025: "LLM10 無制限の消費"
+    component: system
+    characteristic: 資源効率性・可用性
+    level: 推奨
+    method: doc_review
+    check: 入力長と出力トークン数の上限、利用者ごとの利用量・費用の上限、異常な消費の検知と遮断が設計されているか。
+    evidence: [設定値, 監視設計, 予算管理]

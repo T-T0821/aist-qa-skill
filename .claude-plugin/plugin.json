@@ -1,6 +1,6 @@
 {
   "name": "genai-quality-guideline-check",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)に沿って、LLM利用システムの設計書・コード・稼働中システムを検査する非公式ツール。節番号付きの指摘をHTMLレポートで出す。",
   "author": {
     "name": "T-T0821"

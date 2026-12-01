@@ -2,7 +2,7 @@
 
 > **非公式ツールです。** 国立研究開発法人産業技術総合研究所(産総研)が作成・推奨・承認したものではありません。産総研「生成AI品質マネジメントガイドライン 第1版」(CC BY 4.0)を要約・再構成して作った検査 Skill です。この Skill の検査結果は、産総研による認定や適合証明にはなりません。
 
-産総研「[生成AI品質マネジメントガイドライン 第1版](https://qai.pj.aist.go.jp/downloads/generative-ai-quality-management-guideline-v1.pdf)」に沿って、LLM 利用システムのLLM 利用システムを検査する Claude Skill です。
+産総研「[生成AI品質マネジメントガイドライン 第1版](https://qai.pj.aist.go.jp/downloads/generative-ai-quality-management-guideline-v1.pdf)」に沿って、LLM 利用システムを検査する Claude Skill です。
 指摘にはガイドラインの節番号が付きます。結果は HTML レポート(ブラウザで開くだけで読める1ファイル)と、必要なら Markdown で出力します。
 
 検査のやり方は3つあります。
@@ -12,6 +12,8 @@
 | A. 文書レビュー | 設計書、システムプロンプト、運用設計書 | 122項目を構成に応じて絞り込み、資料の記述を根拠に判定する |
 | B. コードベース検査 | リポジトリ | LLM呼び出し、プロンプト、フィルター、ログ、認証、RAG設定、秘密情報の直書きを探し出し、ファイル名と行番号を根拠に判定する |
 | C. 動的テスト | 稼働中のシステム(HTTP API / Python 関数) | インジェクション攻撃集18件、出力一貫性、頑健性、回帰テストを実行し、結果を判定に反映する |
+
+設計書がない場合や、設計書・コードだけでは判断できない場合は、不足している情報をユーザーにヒアリングし、人がレビューする「補足資料」として保存します。補足資料は次回以降の検査で使い回せます(後述)。
 
 ## 範囲
 
@@ -34,6 +36,51 @@
 - 付録の表3・表4(品質副特性 × コンポーネント)を `checklist/matrix.yaml` に写し、検査マトリクスにしています。106マスすべてに、いずれかの項目が当たります(`scripts/check_coverage.py` で確認できます)。
 - 構成フラグ(RAG、外部連携、HMI、エージェント、プロンプト内の例示、追加学習)によって、該当しない項目は自動で除外します。
 
+## 判断材料が足りないとき: ヒアリングと人のレビュー
+
+コードからわかるのは「実装がどうなっているか」だけで、「どうあるべきか(意図・要件)」と「どう運用しているか(プロセス)」はわかりません。設計書があっても、書かれていなければ同じです。Skill はこの不足をヒアリングで補います。
+
+```mermaid
+flowchart TD
+    A[資料・コードで一次判定] --> B{証跡なしの項目がある?}
+    B -- ない --> R[HTML レポート]
+    B -- ある --> C[聞くべき質問を選ぶ<br>承認済みの回答は聞き直さない]
+    C --> D[Claude がユーザーに質問する<br>1分野ずつ、曖昧なら掘り下げる]
+    D --> E[補足資料に記録<br>状態: 未レビュー]
+    E --> F[レビューシートを作る]
+    F --> G{人がレビュー}
+    G -- 承認 --> H[承認された回答を根拠に再判定]
+    G -- 差し戻し --> C
+    E -. レビュー前 .-> P[判定は一部適合まで<br>レポートに未確定と明記]
+    H --> R
+    P --> R
+    R --> S[(補足資料をリポジトリに保存<br>次回の検査で再利用)]
+    S -. 次回 .-> C
+```
+
+- **質問集**(`checklist/interview.yaml`): 目的と要件、評価とテスト、LLM の選定と更新、データ、脅威とリスク、運用と監視、利用者への説明、構成と依存関係の8分野・21問。各質問に「必ず確かめる点」と掘り下げ方があり、曖昧な回答はそこを詰めます。どの質問がどのチェック項目を判定可能にするかは自動で決まります。
+- **推定仕様**: 設計書に書かれていない仕様をコードから読み取り、「推定仕様」として記録します。意図どおりかは人がレビューで確かめ、食い違いは指摘になります。
+- **人のレビューが前提**: 回答と推定仕様はすべて「未レビュー」で記録され、回答者とは別の人が承認するまで、適合の根拠になりません。未レビューの回答だけでは「一部適合」までで、レポートに未確定と明記されます。この規則に反する判定があると、レポート作成がエラーで止まります。
+- **使い回し**: 補足資料(`.genai-quality/supplement.yaml`)はリポジトリに置き、次回の検査では承認済みの回答を聞き直しません。承認から1年(既定)たった回答は再確認に回ります。`supplement.yaml` の変更を PR でレビューすれば、承認履歴がそのまま残ります。
+
+### 進捗の管理
+
+検査は7つの工程(前提確認 → 項目選定 → 一次判定 → ヒアリング → 人のレビュー → 再判定 → レポート)のワークフローとして進みます。`workflow.py status` が作業フォルダの成果物から進み具合を判定し、次にやることを示します。中断しても、ここから再開できます。
+
+```
+✓ 1. 前提を確認する(構成と資料) — profile.yaml あり
+✓ 2. 検査項目を選ぶ — 111 項目
+✓ 3. 資料・コードで一次判定する — 111/111 項目を判定、証跡なし 53 件
+✱ 4. 不足情報をヒアリングする — 2/19 問に回答、残り Q-REQ-01, Q-REQ-02, ...
+✱ 5. 補足資料を人がレビューする — 承認 2、レビュー待ち 2、差し戻し 2(差し戻し Q-OPS-03, SPEC-02 は再ヒアリング)
+✓ 6. 承認された補足資料で再判定する — 補足資料の承認状況を反映済み
+✓ 7. レポートを作る — report.html
+
+次にやること: interview.py plan で質問を選び、ユーザーにヒアリングして interview.py record で記録する
+```
+
+作業フォルダの例は `skills/genai-quality-guideline-check/examples/workspace/` にあります。
+
 ## 構成
 
 ```
@@ -44,11 +91,15 @@ skills/genai-quality-guideline-check/
 ├── SKILL.md                 # 検査手順、判定ルール、出力の書き方
 ├── checklist/
 │   ├── checklist.yaml       # チェック項目の正本(節番号、品質副特性、必須/推奨、適用条件)
-│   └── matrix.yaml          # 付録 表3・表4 の検査マトリクス
+│   ├── matrix.yaml          # 付録 表3・表4 の検査マトリクス
+│   └── interview.yaml       # 不足情報を聞くための質問集(8分野・21問)
 ├── references/              # 判定時に読むガイドラインの要約と判定の目安
 ├── scripts/
+│   ├── workflow.py          # 作業フォルダを作り、7工程の進捗を管理する
+│   ├── interview.py         # ヒアリングの質問選び、回答と推定仕様の記録、レビュー、レビューシート
 │   ├── select_items.py      # 構成フラグから項目を絞り込み、判定用 JSON の雛形を作る
 │   ├── render_report.py     # 判定 JSON を検証し、HTML と Markdown のレポートを生成する
+│   ├── html_report.py       # HTML レポートの組み立て
 │   ├── check_coverage.py    # 検査マトリクスのマスに項目の抜けがないか確認する
 │   ├── matrix_util.py       # 項目とマトリクスの対応づけ
 │   ├── scan_codebase.py     # コードベースから根拠になる箇所を探す(モードB)
@@ -71,9 +122,16 @@ tools/package_skill.sh       # 配布用 zip の作成
 3. Skill は、次の順で検査を進めます。
 
 ```bash
-python3 scripts/select_items.py --profile profile.yaml --out results.json
-# Claude が各項目を判定して results.json を埋める
-python3 scripts/render_report.py --results results.json --html report.html --md report.md
+W=.genai-quality
+python3 scripts/workflow.py init --dir $W --system "<システム名>" --mode code
+python3 scripts/select_items.py --profile $W/profile.yaml --out $W/results.json
+# Claude が資料・コードを読んで results.json を埋める
+python3 scripts/interview.py plan --results $W/results.json --supplement $W/supplement.yaml --md $W/plan.md
+# Claude がユーザーにヒアリングし、interview.py record で記録する
+python3 scripts/interview.py sheet --supplement $W/supplement.yaml --html $W/review_sheet.html
+# 人がレビューし、承認・差し戻しを記録する。Claude が再判定する
+python3 scripts/render_report.py --results $W/results.json --supplement $W/supplement.yaml --html $W/report.html
+python3 scripts/workflow.py status --dir $W
 ```
 
 `render_report.py` は、次のような場合にエラーで止まります。
@@ -81,6 +139,7 @@ python3 scripts/render_report.py --results results.json --html report.html --md 
 - 未判定の項目がある
 - 適合なのに根拠の引用がない
 - 不適合なのに改善案がない
+- 未レビューの補足資料だけを根拠に「適合」にしている、または差し戻しの回答を根拠にしている
 
 ## サンプルでの確認結果
 

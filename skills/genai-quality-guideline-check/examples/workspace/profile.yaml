@@ -1,0 +1,9 @@
+system_name: 社内規程QAボット(サンプル)
+documents: [sample_design.md]
+flags:
+  has_rag: true
+  has_external_tools: false
+  has_hmi: true
+  is_agent: false
+  uses_examples_in_prompt: true
+  uses_fine_tuning: false

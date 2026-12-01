@@ -3,7 +3,7 @@
 > **非公式ツールです。** 国立研究開発法人産業技術総合研究所(産総研)が作成・推奨・承認したものではありません。産総研「生成AI品質マネジメントガイドライン 第1版」(CC BY 4.0)を要約・再構成して作った検査 Skill です。この Skill の検査結果は、産総研による認定や適合証明にはなりません。
 
 産総研「[生成AI品質マネジメントガイドライン 第1版](https://qai.pj.aist.go.jp/downloads/generative-ai-quality-management-guideline-v1.pdf)」に沿って、LLM 利用システムのLLM 利用システムを検査する Claude Skill です。
-指摘にはガイドラインの節番号が付きます。結果は Markdown のレポートと Excel の検査表で出力します。
+指摘にはガイドラインの節番号が付きます。結果は HTML レポート(ブラウザで開くだけで読める1ファイル)と、必要なら Markdown で出力します。
 
 検査のやり方は3つあります。
 
@@ -48,7 +48,7 @@ skills/genai-quality-guideline-check/
 ├── references/              # 判定時に読むガイドラインの要約と判定の目安
 ├── scripts/
 │   ├── select_items.py      # 構成フラグから項目を絞り込み、判定用 JSON の雛形を作る
-│   ├── render_report.py     # 判定 JSON を検証し、Markdown と Excel を生成する(マトリクス表と不足資料一覧付き)
+│   ├── render_report.py     # 判定 JSON を検証し、HTML と Markdown のレポートを生成する
 │   ├── check_coverage.py    # 検査マトリクスのマスに項目の抜けがないか確認する
 │   ├── matrix_util.py       # 項目とマトリクスの対応づけ
 │   ├── scan_codebase.py     # コードベースから根拠になる箇所を探す(モードB)
@@ -73,7 +73,7 @@ tools/package_skill.sh       # 配布用 zip の作成
 ```bash
 python3 scripts/select_items.py --profile profile.yaml --out results.json
 # Claude が各項目を判定して results.json を埋める
-python3 scripts/render_report.py --results results.json --md report.md --xlsx report.xlsx
+python3 scripts/render_report.py --results results.json --html report.html --md report.md
 ```
 
 `render_report.py` は、次のような場合にエラーで止まります。

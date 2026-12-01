@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""判定済みJSONから Markdown レポートと Excel 検査表を作る。未判定の項目があればエラーで止める。
+"""判定済みJSONから HTML レポートと Markdown レポートを作る。未判定の項目があればエラーで止める。
 
 使い方:
-  python3 scripts/render_report.py --results results.json --md report.md --xlsx report.xlsx
+  python3 scripts/render_report.py --results results.json --html report.html [--md report.md]
 """
 import argparse
 import collections
@@ -158,92 +158,32 @@ def render_md(data):
 UNOFFICIAL_NOTE = "本レポートは、産総研「生成AI品質マネジメントガイドライン第1版」(CC BY 4.0)を要約・再構成した非公式ツールで作成したものです。産総研が作成・推奨・承認したものではありません。"
 
 
-def render_xlsx(data, path):
-    from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
-    from openpyxl.worksheet.datavalidation import DataValidation
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "検査表"
-    headers = ["ID", "節", "レベル", "方法", "確認事項", "判定", "影響度", "根拠(引用)", "出典", "所見", "改善案", "確信度", "担当者確認", "備考"]
-    widths = [8, 14, 7, 10, 50, 10, 7, 40, 18, 40, 40, 7, 12, 20]
-    ws.append(headers)
-    for i, w in enumerate(widths, 1):
-        ws.column_dimensions[ws.cell(1, i).column_letter].width = w
-        c = ws.cell(1, i)
-        c.font = Font(bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor="44546A")
-    fills = {"不適合": "F8CBAD", "証跡なし": "FFE699", "一部適合": "FFF2CC", "適合": "C6E0B4", "テスト計画": "BDD7EE"}
-    for r in data["results"]:
-        ws.append([r["id"], r["section"], r["level"], r["method"], r["check"], r["judgement"], r.get("severity", ""),
-                   r.get("evidence_quote", ""), r.get("source", ""), r.get("finding", ""),
-                   r.get("recommendation", ""), r.get("confidence", ""), "", ""])
-        row = ws.max_row
-        if r["judgement"] in fills:
-            ws.cell(row, 6).fill = PatternFill("solid", fgColor=fills[r["judgement"]])
-        for col in range(1, len(headers) + 1):
-            ws.cell(row, col).alignment = Alignment(wrap_text=True, vertical="top")
-    dv = DataValidation(type="list", formula1='"' + ",".join(JUDGEMENTS) + '"', allow_blank=False)
-    ws.add_data_validation(dv)
-    dv.add(f"F2:F{ws.max_row}")
-    dv2 = DataValidation(type="list", formula1='"未確認,確認済,要修正"', allow_blank=True)
-    ws.add_data_validation(dv2)
-    dv2.add(f"M2:M{ws.max_row}")
-    ws.freeze_panes = "B2"
-    ws.auto_filter.ref = ws.dimensions
-
-    comps, table = matrix_view(data)
-    mx = wb.create_sheet("マトリクス")
-    mx.append(["品質副特性"] + comps)
-    mx.column_dimensions["A"].width = 22
-    for c in range(1, len(comps) + 2):
-        mx.cell(1, c).font = Font(bold=True)
-    gray = PatternFill("solid", fgColor="D9D9D9")
-    for label, vals in table:
-        mx.append([label] + ["" if v is None else SYMBOL.get(v, "") for v in vals])
-        row = mx.max_row
-        for i, v in enumerate(vals, start=2):
-            cell = mx.cell(row, i)
-            cell.alignment = Alignment(horizontal="center")
-            if v is None:
-                cell.fill = gray
-            elif v in fills:
-                cell.fill = PatternFill("solid", fgColor=fills[v])
-    mx.append([])
-    mx.append(["凡例: ✕不適合 ?証跡なし △一部適合 T テスト計画 ○適合 -対象外 / 灰色は表3・表4で対象外のマス"])
-
-    s = wb.create_sheet("サマリー")
-    s.append(["判定", "件数"])
-    for j in JUDGEMENTS:
-        s.append([j, f'=COUNTIF(検査表!F:F,"{j}")'])
-    s.append(["合計", f"=SUM(B2:B{len(JUDGEMENTS)+1})"])
-    s.append([])
-    s.append(["必須項目の不適合・証跡なし",
-              '=COUNTIFS(検査表!C:C,"必須",検査表!F:F,"不適合")+COUNTIFS(検査表!C:C,"必須",検査表!F:F,"証跡なし")'])
-    s.append([])
-    s.append([UNOFFICIAL_NOTE])
-    s.column_dimensions["A"].width = 28
-    wb.save(path)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True)
+    ap.add_argument("--html", help="HTML レポート(1ファイルで完結。ブラウザで開く)")
     ap.add_argument("--md")
-    ap.add_argument("--xlsx")
     args = ap.parse_args()
     data = json.loads(pathlib.Path(args.results).read_text(encoding="utf-8"))
     errors = validate(data)
     if errors:
         print("判定JSONに不備があります:", *errors, sep="\n  ", file=sys.stderr)
         sys.exit(1)
+    if not (args.html or args.md):
+        ap.error("--html か --md を指定してください")
+    if args.html:
+        from html_report import render_html
+        res = data["results"]
+        must_ng = [r for r in res if r["level"] == "必須" and r["judgement"] in ("不適合", "証跡なし")]
+        actions = sorted(
+            [r for r in res if r["judgement"] in ("不適合", "証跡なし", "一部適合")],
+            key=lambda r: (SEVERITY_ORDER.get(r.get("severity", ""), 1), PRIORITY[r["judgement"]], LEVEL_ORDER[r["level"]], r["id"]))
+        pathlib.Path(args.html).write_text(
+            render_html(data, actions, must_ng, GROUPS, matrix_view(data), UNOFFICIAL_NOTE), encoding="utf-8")
+        print(f"HTML -> {args.html}")
     if args.md:
         pathlib.Path(args.md).write_text(render_md(data), encoding="utf-8")
         print(f"Markdown -> {args.md}")
-    if args.xlsx:
-        render_xlsx(data, args.xlsx)
-        print(f"Excel -> {args.xlsx}")
 
 
 if __name__ == "__main__":

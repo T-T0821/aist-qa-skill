@@ -1,5 +1,7 @@
 # 構成パターンの判定(ガイドライン 2.1.3、A2.2)
 
+> 出典: 国立研究開発法人産業技術総合研究所「生成AI品質マネジメントガイドライン 第1版」(IPRI-TR-2025-01 / CPSEC-TR-2025001) https://qai.pj.aist.go.jp/downloads/generative-ai-quality-management-guideline-v1.pdf (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/)。本ファイルは同ガイドラインを要約・再構成したもので、原文から改変しています。産総研による推奨・承認を受けたものではありません。
+
 ## 主要コンポーネント(2.1.3)
 基盤モデル(LLM)、プロンプトとその周辺、RAG関連、外部連携、入力フィルター、出力フィルター、HMI。
 

@@ -74,3 +74,13 @@ python3 scripts/render_report.py --results results.json --md report.md --xlsx re
 
 - これは文書による静的レビューです。システムの振る舞いや、ガイドラインへの適合を保証するものではありません。
 - 参照ファイルはガイドラインを要約したもので、原文の転載ではありません。正確な記述は原文を確認してください。
+
+## 出典とライセンス
+
+本リポジトリのチェック項目(`checklist/checklist.yaml`)と参照ファイル(`references/`)は、次の文書をもとに要約・再構成したものです。原文から改変しています。
+
+- 国立研究開発法人産業技術総合研究所「生成AI品質マネジメントガイドライン 第1版」(IPRI-TR-2025-01 / CPSEC-TR-2025001)
+- https://qai.pj.aist.go.jp/downloads/generative-ai-quality-management-guideline-v1.pdf
+- ライセンス: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+本リポジトリは、産総研が作成・推奨・承認したものではありません。
